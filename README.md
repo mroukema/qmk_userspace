@@ -46,7 +46,7 @@ The `mroukema_chrumm_v2_0` and `mroukema_chrumm_v2_2` keymaps target `chrumm_tra
 Build either revision locally with:
 
 ```sh
-qmk compile -kb chrumm_trackball/v2_1 -km mroukema_chrumm_v2_0
+qmk compile -kb chrumm_trackball/v2_1 -km mroukema_chrumm_v2_1
 qmk compile -kb chrumm_trackball/v2_2 -km mroukema_chrumm_v2_2
 ```
 

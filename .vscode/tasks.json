@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "QMK Compile",
+      "type": "shell",
+      "command": "qmk userspace-compile -j 4",
+      "options": {
+        "shell": {
+          "executable": "C:/QMK_MSYS/usr/bin/bash.exe",
+          "args": ["--login", "-c"]
+        },
+        "env": {
+          "MSYSTEM": "MINGW64",
+          "CHERE_INVOKING": "1"
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}
