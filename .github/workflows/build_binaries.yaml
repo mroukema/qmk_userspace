@@ -11,7 +11,7 @@ jobs:
     uses: qmk/.github/.github/workflows/qmk_userspace_build.yml@main
     with:
       qmk_repo: mroukema/qmk_firmware
-      qmk_ref: chrumm-trackball-v2.1
+      qmk_ref: chrumm-trackball-unified
 
   publish:
     name: 'QMK Userspace Publish'
