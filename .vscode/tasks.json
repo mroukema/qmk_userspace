@@ -6,6 +6,7 @@
       "type": "shell",
       "command": "qmk userspace-compile -j 4",
       "options": {
+        "cwd": "${env:USERPROFILE}\\Documents\\qmk_firmware",
         "shell": {
           "executable": "C:/QMK_MSYS/usr/bin/bash.exe",
           "args": ["--login", "-c"]
