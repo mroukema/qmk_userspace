@@ -39,6 +39,17 @@ This is a template repository which allows for an external set of QMK keymaps to
 
 Alternatively, if you configured your build targets above, you can use `qmk userspace-compile` to build all of your userspace targets at once.
 
+## Chrumm Trackball revisions
+
+The `mroukema_chrumm_v2_0` and `mroukema_chrumm_v2_2` keymaps target `chrumm_trackball/v2_1` and `chrumm_trackball/v2_2`, respectively. Both revisions are built from the same QMK firmware branch and are listed in `qmk.json`.
+
+Build either revision locally with:
+
+```sh
+qmk compile -kb chrumm_trackball/v2_1 -km mroukema_chrumm_v2_0
+qmk compile -kb chrumm_trackball/v2_2 -km mroukema_chrumm_v2_2
+```
+
 ## Extra info
 
 If you wish to point GitHub actions to a different repository, a different branch, or even a different keymap name, you can modify `.github/workflows/build_binaries.yml` to suit your needs.
