@@ -27,6 +27,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "keyrecords/layer_names.h"
 
+#ifndef HUD_ENABLE
+// Custom keycode that only exists when the HUD is on
+#define HUD_KEYS KC_NO
+#endif
+
 // C Macro Magic to define custom keycode and accompanying switch statement for custom shift behaviour
 #include "lib/custom_keycodes.h"
 

@@ -13,3 +13,11 @@ endif
 ifneq ($(PLATFORM),CHIBIOS)
     LTO_ENABLE = yes               # Enable link time optimization
 endif
+
+ifeq ($(strip $(HUD_ENABLE)), yes)
+    RAW_ENABLE = yes
+    OPT_DEFS += -DHUD_ENABLE
+    SRC += $(USER_PATH)/hud/hud.c \
+           $(USER_PATH)/hud/hud_protocol.c \
+           $(USER_PATH)/hud/hud_crypto.c
+endif

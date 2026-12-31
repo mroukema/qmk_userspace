@@ -44,3 +44,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define MOUSEKEY_TIME_TO_MAX 15
 
 #define MOUSEKEY_WHEEL_TIME_TO_MAX 15
+
+#ifdef HUD_ENABLE
+// The HUD's pairing secret is the only user data in EEPROM
+#define EECONFIG_USER_DATA_SIZE 16
+#define EECONFIG_USER_DATA_VERSION 0x48554431 // "HUD1"
+#endif

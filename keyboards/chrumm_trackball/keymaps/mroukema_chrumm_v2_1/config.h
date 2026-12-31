@@ -21,7 +21,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define AUTO_MOUSE_TIME 600
 #define AUTO_MOUSE_THRESHOLD 1
 
-
-
-
-
+// Keymap HUD: v2.1 and v2.2 share a USB id, so the keyboard reports its version
+#define HUD_BOARD_VERSION_MAJOR 2
+#define HUD_BOARD_VERSION_MINOR 1
+// Left Alt, Left Ctrl and Left Shift: the outer left column, which types nothing by itself
+#define HUD_PAIRING_KEYS {{.row = 1, .col = 0}, {.row = 2, .col = 0}, {.row = 3, .col = 0}}

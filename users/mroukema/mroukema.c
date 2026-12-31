@@ -17,6 +17,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "mroukema.h"
 
+#ifdef HUD_ENABLE
+#include "hud/hud.h"
+#endif
+
 #ifdef POINTING_DEVICE_ENABLE
 bool set_scrolling = false;
 
@@ -35,6 +39,10 @@ void keyboard_post_init_user(void) {
     set_single_default_layer(RSTHD);
     // Set state to the new default
     layer_state_set(default_layer_state);
+
+    #ifdef HUD_ENABLE
+    hud_init();
+    #endif
 
     keyboard_post_init_keymap();
 }
@@ -55,6 +63,13 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             layer_clear();
             layer_move(get_highest_layer(default_layer_state));
             return false;
+        #ifdef HUD_ENABLE
+        case HUD_KEYS:
+            if (record->event.pressed) {
+                hud_toggle_layers_only();
+            }
+            return false;
+        #endif
         default:
             process_custom_shifted_keys(keycode, record);
     }
@@ -162,3 +177,13 @@ void matrix_scan_user(void) {
     #endif
     matrix_scan_keymap();
 }
+
+#ifdef HUD_ENABLE
+__attribute__ ((weak))
+void housekeeping_task_keymap(void) {}
+
+void housekeeping_task_user(void) {
+    hud_task();
+    housekeeping_task_keymap();
+}
+#endif
