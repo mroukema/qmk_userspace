@@ -1,12 +1,13 @@
 // Copyright 2026 @mroukema
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "layer_keys.h"
+#include "instant_tap_toggle.h"
 
-#ifdef INSTANT_LAYER_KEYS
+#ifdef INSTANT_TAP_TOGGLE
 
 typedef struct {
     bool     down;
-    bool     was_on; // the layer's state before the press
+    bool     was_on;      // the layer's state before the press
+    bool     interrupted; // another key was pressed meanwhile
     uint8_t  layer;
     uint16_t time;
     keypos_t key;
@@ -66,13 +67,21 @@ static void release(keypos_t key) {
     for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
         if (held[i].down && held[i].layer == slot->layer) return; // the other key of a pair is still down
     }
-    // Put the layer back after a hold, unless something else changed it meanwhile.
-    if (timer_elapsed(slot->time) >= TAPPING_TERM && layer_state_is(slot->layer) != slot->was_on) {
+    bool tapped = !slot->interrupted && timer_elapsed(slot->time) < TAPPING_TERM;
+    // Put the layer back, unless something else already did.
+    if (!tapped && layer_state_is(slot->layer) != slot->was_on) {
         set_layer(slot->layer, slot->was_on);
     }
 }
 
-void process_layer_key(uint8_t layer, keyrecord_t *record) {
+void pre_process_instant_tap_toggle(keyrecord_t *record) {
+    if (!record->event.pressed) return;
+    for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
+        held[i].interrupted = true; // a new press, or the second key of a pair, starts again with false
+    }
+}
+
+void process_instant_tap_toggle(uint8_t layer, keyrecord_t *record) {
     if (record->event.pressed) {
         press(layer, record->event.key);
     } else {

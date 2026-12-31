@@ -58,6 +58,13 @@ bool process_record_keymap(uint16_t keycode, keyrecord_t *record) {
   return true;
 }
 
+#ifdef INSTANT_TAP_TOGGLE
+bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    pre_process_instant_tap_toggle(record);
+    return true;
+}
+#endif
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
         #ifdef POINTING_DEVICE_ENABLE
@@ -76,9 +83,9 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             }
             return false;
         #endif
-        #ifdef INSTANT_LAYER_KEYS
+        #ifdef INSTANT_TAP_TOGGLE
         case QK_TOGGLE_LAYER ... QK_TOGGLE_LAYER_MAX:
-            process_layer_key(QK_TOGGLE_LAYER_GET_LAYER(keycode), record);
+            process_instant_tap_toggle(QK_TOGGLE_LAYER_GET_LAYER(keycode), record);
             return false;
         #endif
         default:
