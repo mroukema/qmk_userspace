@@ -16,6 +16,8 @@
 #ifdef MCU_RP
 #    include "hardware/structs/rosc.h"
 #    include "hardware/structs/timer.h"
+#    include "hardware/sync.h"
+#    include "hardware_id.h"
 #else
 #    error "The HUD needs a source of randomness for this processor: see hud_platform_random()"
 #endif
@@ -34,6 +36,20 @@ _Static_assert(sizeof(((user_data_t *)0)->hud_secret) == HUD_SECRET_SIZE, "The s
 extern usb_endpoint_in_t usb_endpoints_in[USB_ENDPOINT_IN_COUNT];
 
 static const keypos_t pairing_keys[] = HUD_PAIRING_KEYS;
+
+#ifdef MCU_RP
+// QMK reads this for the USB serial number in the USB interrupt. Reading the id makes the flash unreadable for a
+// moment, and the timer and SPI interrupts run from flash and come first, so they must wait.
+hardware_id_t get_hardware_id(void) {
+    void          flash_get_unique_id(uint8_t *);
+    hardware_id_t id = {0};
+
+    uint32_t interrupts = save_and_disable_interrupts();
+    flash_get_unique_id((uint8_t *)&id);
+    restore_interrupts(interrupts);
+    return id;
+}
+#endif
 
 void hud_init(void) {
     const hud_board_t board = {

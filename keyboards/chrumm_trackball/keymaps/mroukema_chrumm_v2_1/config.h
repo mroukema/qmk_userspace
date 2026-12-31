@@ -26,3 +26,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define HUD_BOARD_VERSION_MINOR 1
 // Left Alt, Left Ctrl and Left Shift: the outer left column, which types nothing by itself
 #define HUD_PAIRING_KEYS {{.row = 1, .col = 0}, {.row = 2, .col = 0}, {.row = 3, .col = 0}}
+
+// Browsers only remember their permission for a keyboard that has a USB serial number.
+// This uses the id of the flash chip (8 bytes, 16 hex digits), so each keyboard gets a different one.
+#define SERIAL_NUMBER_USE_HARDWARE_ID TRUE
+#define SERIAL_NUMBER_LENGTH 16
