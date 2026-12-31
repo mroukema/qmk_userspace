@@ -122,10 +122,11 @@ def write_board(path, board):
         f'    {json.dumps(keycode)}: {json.dumps(texts, ensure_ascii=False)}' for keycode, texts in board['labels'].items()
     )
     rest = json.dumps({key: value for key, value in board.items() if key != 'labels'}, indent=2, ensure_ascii=False)
-    path.write_text(rest.removesuffix('\n}') + ',\n  "labels": {\n' + labels + '\n  }\n}\n', encoding='utf-8')
+    path.write_text(rest.removesuffix('\n}') + ',\n  "labels": {\n' + labels + '\n  }\n}\n', encoding='utf-8', newline='\n')
 
 
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')  # labels have arrows, which Windows can't always print
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('board', help='name of a .json file beside this script, such as chrumm_v2_1')
@@ -137,7 +138,12 @@ def main():
     path = here / f'{args.board}.json'
     board = json.loads(path.read_text(encoding='utf-8'))
     drawings = list(read_drawings(board, args.drawings.resolve() / board['folder']))
-    parse_keymap_c, aliases = load_qmk(args.firmware.resolve())
+    try:
+        parse_keymap_c, aliases = load_qmk(args.firmware.resolve())
+    except Exception as error:
+        # Not a mismatch, so the pre-push hook lets the push through
+        print(f'Cannot use the QMK in {args.firmware}: {error!r}')
+        sys.exit(2)
     # Without the C preprocessor, which would replace names such as LAYER_ENTRY and needs the whole firmware
     layers = parse_keymap_c(here.parents[1] / board['keymap'], use_cpp=False)['layers']
     keymap = {layer['name']: layer['keycodes'] for layer in layers}

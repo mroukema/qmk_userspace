@@ -22,3 +22,16 @@ python tools/drawings/check_drawings.py chrumm_v2_1 --firmware ../qmk_firmware -
 ```
 
 Leave out `--approve` to run the check itself. It needs the `chrumm-trackball-unified` branch of the firmware and the Python packages in its `requirements.txt`.
+
+## Before each push
+
+The pre-push hook runs the same check on your computer. Turn it on once in each clone, here and in chrumm-keyboard-trackball:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+- It compares the files as they are in your clones, also what you haven't committed. GitHub compares what you pushed here with `master` of chrumm-keyboard-trackball.
+- If something doesn't match, it stops the push. `git push --no-verify` pushes anyway.
+- If it can't find Python with QMK's packages, or one of the other clones, it says so and lets the push through.
+- It expects the clones side by side. To use another folder, run `git config --global chrumm.firmware <folder>`. `chrumm.drawings` and `chrumm.userspace` work the same way.

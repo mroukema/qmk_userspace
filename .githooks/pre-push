@@ -1,0 +1,28 @@
+#!/bin/sh
+# Stops a push if the v2.1 keymap drawings don't match the keymap. See tools/drawings/readme.md.
+# Turn it on once per clone: git config core.hooksPath .githooks
+# The hook of chrumm-keyboard-trackball runs this too, and sets CHRUMM_DRAWINGS to its own folder.
+cd "$(dirname "$0")/.." || exit 0
+
+skip() {
+    echo "Drawings check skipped: $1" >&2
+    exit 0
+}
+
+firmware=$(git config --type=path chrumm.firmware) || firmware=../qmk_firmware
+drawings=${CHRUMM_DRAWINGS:-$(git config --type=path chrumm.drawings)} || drawings=../chrumm-keyboard-trackball
+[ -d "$firmware/lib/python/qmk" ] || skip "no qmk_firmware at $firmware. To use another folder: git config --global chrumm.firmware <folder>"
+[ -d "$drawings/images" ] || skip "no chrumm-keyboard-trackball at $drawings. To use another folder: git config --global chrumm.drawings <folder>"
+
+# Not every Python has the packages of QMK, and on Windows `python3` can be a link to the Microsoft Store
+for python in python3 python 'py -3' ''; do
+    [ -n "$python" ] || skip "no Python with QMK's packages. To add them: python -m pip install -r $firmware/requirements.txt"
+    $python -c 'import argcomplete, colorama, dotty_dict, hjson, jsonschema, milc, pygments' >/dev/null 2>&1 && break
+done
+
+$python -B tools/drawings/check_drawings.py chrumm_v2_1 --firmware "$firmware" --drawings "$drawings" >&2
+case $? in
+    0) exit 0 ;;
+    1) echo 'Push stopped. To push anyway: git push --no-verify' >&2; exit 1 ;;
+    *) skip 'it could not run, see above' ;;
+esac
