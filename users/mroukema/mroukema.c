@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "mroukema.h"
+#include "user_data.h"
 
 #ifdef HUD_ENABLE
 #include "hud/hud.h"
@@ -39,6 +40,11 @@ void keyboard_post_init_user(void) {
     set_single_default_layer(RSTHD);
     // Set state to the new default
     layer_state_set(default_layer_state);
+
+    if (!eeconfig_is_user_datablock_valid()) {
+        // First start with this EECONFIG_USER_DATA_VERSION: set all stored fields to 0
+        eeconfig_init_user_datablock();
+    }
 
     #ifdef HUD_ENABLE
     hud_init();

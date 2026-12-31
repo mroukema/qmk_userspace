@@ -5,13 +5,13 @@
 
 #include <string.h>
 
-#include "eeconfig.h"
 #include "hud_crypto.h"
 #include "hud_protocol.h"
 #include "quantum.h"
 #include "raw_hid.h"
 #include "usb_driver.h"
 #include "usb_endpoints.h"
+#include "user_data.h"
 
 #ifdef MCU_RP
 #    include "hardware/structs/rosc.h"
@@ -29,7 +29,7 @@
 #endif
 
 _Static_assert(MATRIX_ROWS * MATRIX_COLS <= HUD_SWITCH_BYTES * 8, "The matrix is too large for one HUD message");
-_Static_assert(EECONFIG_USER_DATA_SIZE == HUD_SECRET_SIZE, "The HUD secret must be the only user data");
+_Static_assert(sizeof(((user_data_t *)0)->hud_secret) == HUD_SECRET_SIZE, "The stored secret has the wrong size");
 
 extern usb_endpoint_in_t usb_endpoints_in[USB_ENDPOINT_IN_COUNT];
 
@@ -104,11 +104,11 @@ void hud_platform_random(uint8_t out[16]) {
 }
 
 void hud_platform_load_secret(uint8_t secret[HUD_SECRET_SIZE]) {
-    eeconfig_read_user_datablock(secret, 0, HUD_SECRET_SIZE);
+    user_data_read(hud_secret, secret);
 }
 
 void hud_platform_save_secret(const uint8_t secret[HUD_SECRET_SIZE]) {
-    eeconfig_update_user_datablock(secret, 0, HUD_SECRET_SIZE);
+    user_data_write(hud_secret, secret);
 }
 
 void hud_platform_read_state(hud_state_t *state) {

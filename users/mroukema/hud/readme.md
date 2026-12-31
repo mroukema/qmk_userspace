@@ -24,7 +24,7 @@ Run the tests with `node --test users/mroukema/hud/test/hud.test.js`. They need 
 2. Define `HUD_BOARD_VERSION_MAJOR`, `HUD_BOARD_VERSION_MINOR` and `HUD_PAIRING_KEYS` in `config.h`. Choose pairing keys that type nothing by themselves.
 3. Put `HUD_KEYS` on a key, if you want the layers-only mode.
 
-The matrix can have up to 104 positions (rows times columns). The secret uses QMK's user EEPROM block. Processors other than the RP2040 need their own source of randomness in `hud_platform_random()`.
+The matrix can have up to 104 positions (rows times columns). The secret is one field of the EEPROM data in `user_data.h`, which other features can add fields to. Processors other than the RP2040 need their own source of randomness in `hud_platform_random()`.
 
 ## Message format, version 1
 
