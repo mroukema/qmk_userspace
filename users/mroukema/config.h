@@ -44,3 +44,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define MOUSEKEY_TIME_TO_MAX 15
 
 #define MOUSEKEY_WHEEL_TIME_TO_MAX 15
+
+// EEPROM space shared by the features of this userspace: see user_data.h
+#define EECONFIG_USER_DATA_SIZE 64
+#define EECONFIG_USER_DATA_VERSION 1

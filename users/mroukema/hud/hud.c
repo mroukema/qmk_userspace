@@ -1,0 +1,146 @@
+// Copyright 2026 @mroukema
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#include "hud.h"
+
+#include <string.h>
+
+#include "hud_crypto.h"
+#include "hud_protocol.h"
+#include "quantum.h"
+#include "raw_hid.h"
+#include "usb_driver.h"
+#include "usb_endpoints.h"
+#include "user_data.h"
+
+#ifdef MCU_RP
+#    include "hardware/structs/rosc.h"
+#    include "hardware/structs/timer.h"
+#else
+#    error "The HUD needs a source of randomness for this processor: see hud_platform_random()"
+#endif
+
+#if !defined(HUD_BOARD_VERSION_MAJOR) || !defined(HUD_BOARD_VERSION_MINOR)
+#    error "Define HUD_BOARD_VERSION_MAJOR and HUD_BOARD_VERSION_MINOR in the keymap's config.h"
+#endif
+
+#ifndef HUD_PAIRING_KEYS
+#    error "Define HUD_PAIRING_KEYS in the keymap's config.h"
+#endif
+
+_Static_assert(MATRIX_ROWS * MATRIX_COLS <= HUD_SWITCH_BYTES * 8, "The matrix is too large for one HUD message");
+_Static_assert(sizeof(((user_data_t *)0)->hud_secret) == HUD_SECRET_SIZE, "The stored secret has the wrong size");
+
+extern usb_endpoint_in_t usb_endpoints_in[USB_ENDPOINT_IN_COUNT];
+
+static const keypos_t pairing_keys[] = HUD_PAIRING_KEYS;
+
+void hud_init(void) {
+    const hud_board_t board = {
+        .version_major = HUD_BOARD_VERSION_MAJOR,
+        .version_minor = HUD_BOARD_VERSION_MINOR,
+        .rows          = MATRIX_ROWS,
+        .cols          = MATRIX_COLS,
+    };
+    hud_protocol_init(&board);
+}
+
+void hud_task(void) {
+    hud_protocol_task();
+}
+
+void hud_toggle_layers_only(void) {
+    hud_protocol_toggle_layers_only();
+}
+
+void raw_hid_receive(uint8_t *data, uint8_t length) {
+    if (length == HUD_REPORT_SIZE) {
+        hud_protocol_receive(data);
+    }
+}
+
+uint32_t hud_platform_now_ms(void) {
+    return timer_read32();
+}
+
+// raw_hid_send() waits up to 100 ms when nobody reads the reports, which would hold up typing.
+bool hud_platform_can_send(void) {
+    osalSysLock();
+    bool ready = !obqIsFullI(&usb_endpoints_in[USB_ENDPOINT_IN_RAW].obqueue);
+    osalSysUnlock();
+    return ready;
+}
+
+void hud_platform_send(uint8_t report[HUD_REPORT_SIZE]) {
+    raw_hid_send(report, HUD_REPORT_SIZE);
+}
+
+// Each session needs a value that never repeats. The ring oscillator drifts against the clock that samples it.
+void hud_platform_random(uint8_t out[16]) {
+    static uint8_t pool[32];
+    hud_sha256_t   ctx;
+
+    hud_sha256_init(&ctx);
+    hud_sha256_update(&ctx, pool, sizeof(pool));
+    for (uint8_t i = 0; i < 16; i++) {
+        uint32_t sample = 0;
+        for (uint8_t bit = 0; bit < 32; bit++) {
+            sample = (sample << 1) | (rosc_hw->randombit & 1);
+            wait_us(1); // the oscillator is slower than the processor
+        }
+        hud_sha256_update(&ctx, &sample, sizeof(sample));
+        sample = timer_hw->timerawl;
+        hud_sha256_update(&ctx, &sample, sizeof(sample));
+    }
+    hud_sha256_final(&ctx, pool);
+
+    // Hash again, so that what goes over USB doesn't reveal the pool.
+    uint8_t digest[32];
+    hud_sha256_init(&ctx);
+    hud_sha256_update(&ctx, "HUD-rand", 8);
+    hud_sha256_update(&ctx, pool, sizeof(pool));
+    hud_sha256_final(&ctx, digest);
+    memcpy(out, digest, 16);
+}
+
+void hud_platform_load_secret(uint8_t secret[HUD_SECRET_SIZE]) {
+    user_data_read(hud_secret, secret);
+}
+
+void hud_platform_save_secret(const uint8_t secret[HUD_SECRET_SIZE]) {
+    user_data_write(hud_secret, secret);
+}
+
+void hud_platform_read_state(hud_state_t *state) {
+    for (uint8_t i = 0; i < sizeof(state->layers); i++) {
+        state->layers[i] = (uint32_t)layer_state >> (8 * i);
+    }
+    state->default_layer = get_highest_layer(default_layer_state);
+
+    // The matrix, not key events: combos and swap hands change or swallow those.
+    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+        matrix_row_t switches = matrix_get_row(row);
+        for (uint8_t col = 0; col < MATRIX_COLS; col++) {
+            if (switches & ((matrix_row_t)1 << col)) {
+                uint8_t index = row * MATRIX_COLS + col;
+                state->switches[index / 8] |= 1 << (index % 8);
+            }
+        }
+    }
+}
+
+// True only when the pairing keys are down and no other key is.
+bool hud_platform_pairing_keys_held(void) {
+    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+        matrix_row_t expected = 0;
+        for (uint8_t i = 0; i < ARRAY_SIZE(pairing_keys); i++) {
+            if (pairing_keys[i].row == row) {
+                expected |= (matrix_row_t)1 << pairing_keys[i].col;
+            }
+        }
+        if (matrix_get_row(row) != expected) {
+            return false;
+        }
+    }
+    return true;
+}

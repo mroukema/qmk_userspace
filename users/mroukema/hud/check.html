@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Keyboard HUD check</title>
+<style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+    button { font: inherit; padding: .4rem .8rem; }
+    table { border-collapse: collapse; margin: 1rem 0; }
+    td { border: 1px solid #999; width: 2.6rem; height: 2.2rem; text-align: center; font-size: .75rem; color: #666; }
+    td.down { background: #1457c4; color: #fff; }
+</style>
+<h1>Keyboard HUD check</h1>
+<p>Open this file in Chrome or Edge on a computer. It shows what the keyboard reports, by matrix row and column.</p>
+<p><button id="connect">Connect</button> <button id="pair" disabled>Pair</button></p>
+<p id="status" role="status">Not connected.</p>
+<p id="layers"></p>
+<table id="matrix"></table>
+<script src="hud_client.js"></script>
+<script>
+    const LAYERS = ['GAMING', 'RSTHD', 'NUMPAD', 'SYMBOLS', 'SYSTEM', 'MOUSE'];
+    const $ = (id) => document.getElementById(id);
+    const layerName = (i) => LAYERS[i] ?? `layer ${i}`;
+    const stored = localStorage.getItem('hud-secret');
+    let device = null;
+
+    const client = new HudClient({
+        secret: stored ? Uint8Array.from(JSON.parse(stored)) : null,
+        send: (report) => device.sendReport(0, report),
+        onSecret: (secret) => localStorage.setItem('hud-secret', JSON.stringify([...secret])),
+        onStatus(status, board) {
+            const name = board ? `v${board.major}.${board.minor}, ${board.rows} rows by ${board.cols} columns` : '';
+            $('status').textContent = {
+                searching: 'The keyboard stopped answering. Trying again.',
+                'needs-pairing': `Found the keyboard (${name}). It isn't paired with this page: press Pair.`,
+                connected: `Connected to ${name}. Messages are encrypted.`,
+                'wrong-version': `The keyboard (${name}) uses another protocol version.`,
+            }[status];
+        },
+        onState(state, board) {
+            const active = state.layers.map(layerName).join(', ') || 'none';
+            $('layers').textContent = `Active layers: ${active}. Default layer: ${layerName(state.defaultLayer)}.` +
+                (state.layersOnly ? ' Layers only: keypresses are not reported.' : '');
+            const down = new Set(state.switches.map(({ row, col }) => `${row},${col}`));
+            $('matrix').replaceChildren(...Array.from({ length: board.rows }, (_, row) => {
+                const tr = document.createElement('tr');
+                for (let col = 0; col < board.cols; col++) {
+                    const td = tr.insertCell();
+                    td.textContent = `${row},${col}`;
+                    td.classList.toggle('down', down.has(`${row},${col}`));
+                }
+                return tr;
+            }));
+        },
+    });
+
+    $('connect').onclick = async () => {
+        if (!navigator.hid) {
+            $('status').textContent = 'This browser has no WebHID. Use Chrome or Edge on a computer.';
+            return;
+        }
+        [device] = await navigator.hid.requestDevice({
+            filters: [{ vendorId: 0xfeed, productId: 0x7101, usagePage: 0xff60, usage: 0x61 }],
+        });
+        if (!device) return;
+        if (!device.opened) await device.open();
+        device.oninputreport = ({ data }) => client.receive(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+        $('status').textContent = 'Looking for the keyboard.';
+        $('connect').disabled = true;
+        $('pair').disabled = false;
+        setInterval(() => client.tick(performance.now()), 250);
+    };
+    $('pair').onclick = () => {
+        $('status').textContent = 'Hold Left Alt, Left Ctrl and Left Shift on the keyboard, and nothing else, for 4 seconds.';
+        client.startPairing();
+    };
+</script>
+</html>
