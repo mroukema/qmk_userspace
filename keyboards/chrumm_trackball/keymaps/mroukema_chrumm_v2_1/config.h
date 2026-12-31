@@ -21,6 +21,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define AUTO_MOUSE_TIME 600
 #define AUTO_MOUSE_THRESHOLD 1
 
+// Lets ITT() switch layers on the press, instead of after the tapping term: see lib/instant_tap_toggle.h
+#define INSTANT_TAP_TOGGLE
+
 // Keymap HUD: v2.1 and v2.2 share a USB id, so the keyboard reports its version
 #define HUD_BOARD_VERSION_MAJOR 2
 #define HUD_BOARD_VERSION_MINOR 1

@@ -59,6 +59,13 @@ void process_combo_event(uint16_t combo_index, bool pressed) {
 #undef SUBS
 #undef TOGG
 
+// No combos on GAMING, so that no key there waits for one. The trackball turns MOUSE on by itself, so MOUSE on top of
+// GAMING still counts as GAMING.
+bool combo_should_trigger(uint16_t combo_index, combo_t *combo, uint16_t keycode, keyrecord_t *record) {
+    layer_state_t layers = (layer_state | default_layer_state) & ~((layer_state_t)1 << MOUSE);
+    return get_highest_layer(layers) != GAMING;
+}
+
 // Allow reference layers per layer.
 #define COMB BLANK
 #define SUBS BLANK

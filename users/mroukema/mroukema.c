@@ -58,6 +58,12 @@ bool process_record_keymap(uint16_t keycode, keyrecord_t *record) {
   return true;
 }
 
+#ifdef INSTANT_TAP_TOGGLE
+bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    return pre_process_instant_tap_toggle(keycode, record);
+}
+#endif
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
         #ifdef POINTING_DEVICE_ENABLE
@@ -74,6 +80,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             if (record->event.pressed) {
                 hud_toggle_layers_only();
             }
+            return false;
+        #endif
+        #ifdef INSTANT_TAP_TOGGLE
+        case QK_TOGGLE_LAYER ... QK_TOGGLE_LAYER_MAX:
+            process_instant_tap_toggle(QK_TOGGLE_LAYER_GET_LAYER(keycode), record);
             return false;
         #endif
         default:
@@ -184,12 +195,17 @@ void matrix_scan_user(void) {
     matrix_scan_keymap();
 }
 
-#ifdef HUD_ENABLE
+#if defined(HUD_ENABLE) || defined(INSTANT_TAP_TOGGLE)
 __attribute__ ((weak))
 void housekeeping_task_keymap(void) {}
 
 void housekeeping_task_user(void) {
+    #ifdef INSTANT_TAP_TOGGLE
+    instant_tap_toggle_task();
+    #endif
+    #ifdef HUD_ENABLE
     hud_task();
+    #endif
     housekeeping_task_keymap();
 }
 #endif
