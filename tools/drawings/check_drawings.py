@@ -165,7 +165,7 @@ def main():
         if args.approve:
             print('No labels were saved, because the keycodes have to match first.')
         sys.exit(1)
-    print(f'{args.board}: {len(drawings)} drawn layers match the keymap')
+    print(f'{args.board}: all {len(keymap)} layers match the keymap, in their own drawings and in the grid')
 
 
 if __name__ == '__main__':
