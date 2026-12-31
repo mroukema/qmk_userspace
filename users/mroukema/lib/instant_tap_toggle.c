@@ -4,10 +4,16 @@
 
 #ifdef INSTANT_TAP_TOGGLE
 
+#    include "action_tapping.h"
+
+#    ifndef DEBOUNCE
+#        define DEBOUNCE 5
+#    endif
+
 typedef struct {
     bool     down;
     bool     was_on;      // the layer's state before the press
-    bool     interrupted; // another key was pressed meanwhile
+    bool     together;    // another key was pressed at the same time
     uint8_t  layer;
     uint16_t time;
     keypos_t key;
@@ -67,18 +73,99 @@ static void release(keypos_t key) {
     for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
         if (held[i].down && held[i].layer == slot->layer) return; // the other key of a pair is still down
     }
-    bool tapped = !slot->interrupted && timer_elapsed(slot->time) < TAPPING_TERM;
+    bool tapped = !slot->together && timer_elapsed(slot->time) < TAPPING_TERM;
     // Put the layer back, unless something else already did.
     if (!tapped && layer_state_is(slot->layer) != slot->was_on) {
         set_layer(slot->layer, slot->was_on);
     }
 }
 
-void pre_process_instant_tap_toggle(keyrecord_t *record) {
-    if (!record->event.pressed) return;
-    for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
-        held[i].interrupted = true; // a new press, or the second key of a pair, starts again with false
+// The key that is held back, in case a layer key is right behind it.
+static struct {
+    bool        active;
+    bool        layer_key_came;
+    uint16_t    since;
+    keyrecord_t record;
+} waiting;
+
+static bool sending;
+
+static void send_waiting(void) {
+    keyrecord_t record = waiting.record;
+    waiting.active     = false;
+
+    // The rest of what action_exec() does with a key
+    sending = true;
+    if (pre_process_record_quantum(&record)) {
+        action_tapping_process(record);
     }
+    sending = false;
+}
+
+static bool can_wait(uint16_t keycode, keypos_t key) {
+    uint8_t top = get_highest_layer(layer_state | default_layer_state);
+    if (top == GAMING || top == MOUSE) return false;
+    if (IS_MODIFIER_KEYCODE(keycode) || (get_mods() & ~MOD_MASK_SHIFT)) return false;
+
+    // Only wait if it matters which layer the key comes from.
+    static const uint8_t targets[] = {NUMPAD, SYMBOLS};
+    for (uint8_t i = 0; i < ARRAY_SIZE(targets); i++) {
+        uint16_t other = keymap_key_to_keycode(targets[i], key);
+        if (other != KC_TRANSPARENT && other != keycode) return true;
+    }
+    return false;
+}
+
+// A layer key that is down, but not yet through debouncing
+static bool layer_key_is_coming(void) {
+    extern matrix_row_t raw_matrix[MATRIX_ROWS];
+
+    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+        matrix_row_t fresh = raw_matrix[row] & ~matrix_get_row(row);
+        for (uint8_t col = 0; fresh; col++, fresh >>= 1) {
+            keypos_t key = {.row = row, .col = col};
+            if ((fresh & 1) && IS_QK_TOGGLE_LAYER(keymap_key_to_keycode(layer_switch_get_layer(key), key))) return true;
+        }
+    }
+    return false;
+}
+
+bool pre_process_instant_tap_toggle(uint16_t keycode, keyrecord_t *record) {
+    bool is_layer_key = IS_QK_TOGGLE_LAYER(keycode);
+    bool layer_down   = false;
+
+    if (!sending && waiting.active) {
+        if (is_layer_key && record->event.pressed) {
+            waiting.layer_key_came = true;
+        } else {
+            send_waiting(); // keep the order
+        }
+    }
+    if (!record->event.pressed) return true;
+
+    for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
+        if (!held[i].down) continue;
+        layer_down = true;
+        // The second key of a pair starts again with false.
+        if (timer_elapsed(held[i].time) <= ITT_TOGETHER_TERM) held[i].together = true;
+    }
+    if (sending || is_layer_key || layer_down || waiting.active || !can_wait(keycode, record->event.key)) return true;
+
+    waiting.active         = true;
+    waiting.layer_key_came = false;
+    waiting.since          = timer_read();
+    waiting.record         = *record;
+    return false;
+}
+
+void instant_tap_toggle_task(void) {
+    if (!waiting.active) return;
+    if (!waiting.layer_key_came) {
+        uint16_t elapsed = timer_elapsed(waiting.since);
+        if (elapsed < ITT_WAIT_TERM) return;
+        if (elapsed < ITT_WAIT_TERM + DEBOUNCE + 2 && layer_key_is_coming()) return;
+    }
+    send_waiting();
 }
 
 void process_instant_tap_toggle(uint8_t layer, keyrecord_t *record) {
