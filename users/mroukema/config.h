@@ -27,6 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define COMBO_HOLD_TERM 140
 // Combos go by the keys of RSTHD (layer 1), whichever layer is on. QMK does not know our layer names, so this is a number.
 #define COMBO_ONLY_FROM_LAYER 1
+#define COMBO_SHOULD_TRIGGER // off on GAMING: see combo_should_trigger() in lib/keymap_combos.c
 
 #define ONESHOT_TIMEOUT 3000
 
