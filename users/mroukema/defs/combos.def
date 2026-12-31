@@ -24,10 +24,12 @@ COMB(   SS_SYSTEM,
         MO(SYSTEM),
         KC_LSFT, KC_RSFT
 )
+#ifndef INSTANT_LAYER_KEYS // lib/layer_keys.c does this one itself
 COMB(   QT_SYSTEM,
         TT(SYSTEM),
         TT(NUMPAD), TT(SYMBOLS)
 )
+#endif
 COMB(   PANIC_RETURN,
         TO(RSTHD),
         KC_LGUI, KC_MINS

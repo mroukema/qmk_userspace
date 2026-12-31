@@ -34,6 +34,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 // C Macro Magic to define custom keycode and accompanying switch statement for custom shift behaviour
 #include "lib/custom_keycodes.h"
+#include "lib/layer_keys.h"
 
 #ifdef TAP_DANCE_ENABLE
 #include "keyrecords/tap_dances.h"

@@ -76,6 +76,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             }
             return false;
         #endif
+        #ifdef INSTANT_LAYER_KEYS
+        case QK_TOGGLE_LAYER ... QK_TOGGLE_LAYER_MAX:
+            process_layer_key(QK_TOGGLE_LAYER_GET_LAYER(keycode), record);
+            return false;
+        #endif
         default:
             process_custom_shifted_keys(keycode, record);
     }
