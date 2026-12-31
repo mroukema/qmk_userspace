@@ -25,7 +25,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #define COMBO_MUST_HOLD_MODS
 #define COMBO_HOLD_TERM 140
-#define COMBO_ONLY_FROM_LAYER 0
+// Combos go by the keys of RSTHD (layer 1), whichever layer is on. QMK does not know our layer names, so this is a number.
+#define COMBO_ONLY_FROM_LAYER 1
 
 #define ONESHOT_TIMEOUT 3000
 
