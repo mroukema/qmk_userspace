@@ -23,9 +23,9 @@
 #endif
 
 // How many ms a key is held back, in case a layer key is right behind it. Debouncing gives another 5 ms or so of
-// notice, so this catches a layer key that lands about 15 ms late. See can_wait() for the keys that aren't held back.
+// notice, so this catches a layer key that lands about 20 ms late. See can_wait() for the keys that aren't held back.
 #ifndef ITT_WAIT_TERM
-#    define ITT_WAIT_TERM 10
+#    define ITT_WAIT_TERM 15
 #endif
 
 // Call this for every event in pre_process_record_user(), and return its result.
