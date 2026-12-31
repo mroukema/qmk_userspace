@@ -16,5 +16,6 @@ jobs:
   publish:
     name: 'QMK Userspace Publish'
     uses: qmk/.github/.github/workflows/qmk_userspace_publish.yml@main
-    if: always() && !cancelled()
+    # Publishing replaces the latest release, so only do it for the main branch
+    if: always() && !cancelled() && github.ref == 'refs/heads/mroukema-master'
     needs: build
