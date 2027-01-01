@@ -83,7 +83,7 @@
     "KC_KP_8": [["KP", "8"]],
     "KC_KP_9": [["KP", "9"]],
     "KC_KP_ASTERISK": [["KP", "*"]],
-    "KC_KP_DOT_COMMA": [[",", "KP ."]],
+    "KC_KP_DOT_COMMA": [["KP", ". ,"]],
     "KC_KP_ENTER": [["KP", "Enter"]],
     "KC_KP_MINUS": [["KP", "-"]],
     "KC_KP_PLUS": [["KP", "+"]],
