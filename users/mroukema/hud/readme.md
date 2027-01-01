@@ -1,12 +1,12 @@
 # Keymap HUD support
 
-Reports the active layers and the pressed switches to a HUD app, over raw HID.
+Reports the active layers, the pressed switches and the lock states to a HUD app, over raw HID.
 
 * Nothing is sent until a paired HUD connects, and reporting stops 5 seconds after it goes away.
-* Messages about layers and switches are encrypted with a key that is new for each session.
+* Messages about layers, switches and locks are encrypted with a key that is new for each session.
 * A HUD can only pair while you hold the pairing keys on the keyboard.
 * `TD(HUD_ON_OFF)` stops all communication until you use it again or the keyboard restarts. While off, the keyboard sends nothing and ignores every message, so it can't be paired either.
-* `TD(HUD_KEYS)` stops the reporting of pressed switches until you use it again or the keyboard restarts. Layers are still reported.
+* `TD(HUD_KEYS)` stops the reporting of pressed switches until you use it again or the keyboard restarts. Layers and locks are still reported.
 * Both keys work on a tap followed by a hold, so that a stray press does nothing.
 
 | File | Purpose |
@@ -55,12 +55,14 @@ HELLO_ACK flags: bit 0 means that a secret is stored, and bit 1 that the keyboar
 
 | Byte | Meaning |
 | --- | --- |
-| 0 | Flags. Bit 0: layers-only mode, in which all switches read as released |
+| 0 | Flags. Bit 0: layers-only mode, in which all switches read as released. Bit 1: the keyboard reports its locks, in bits 2–5. Bit 2: Caps Lock. Bit 3: Caps Word. Bit 4: Scroll Lock. Bit 5: Num Lock. A lock's bit is 1 while it is on |
 | 1–4 | Active layers, one bit each |
 | 5 | Default layer, as a number |
 | 6–18 | Switches, one bit each, 1 when pressed. Switch `i = row * columns + column` is bit `i % 8` of byte `6 + i / 8` |
 
 Switches are matrix positions, read after debouncing and before combos, tap dances and swap hands. The keymap's `LAYOUT` and `keyboard.json` say which key each position is. The active layers can leave out the default layer, so treat both as active.
+
+Caps Lock, Scroll Lock and Num Lock are what the computer last told the keyboard, so they also follow another keyboard. Caps Word is QMK's own, and stays 0 in a keymap without `CAPS_WORD_ENABLE = yes`. Firmware from before the locks leaves bits 1–5 at 0, and apps from before them ignore these bits.
 
 ### Session
 

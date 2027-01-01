@@ -137,6 +137,16 @@ void hud_platform_read_state(hud_state_t *state) {
     }
     state->default_layer = get_highest_layer(default_layer_state);
 
+    // The computer keeps the locks, and tells every keyboard. Caps Word is the keyboard's own.
+    const led_t locks = host_keyboard_led_state();
+    state->flags |= HUD_STATE_HAS_LOCKS;
+    if (locks.caps_lock) state->flags |= HUD_STATE_CAPS_LOCK;
+    if (locks.scroll_lock) state->flags |= HUD_STATE_SCROLL_LOCK;
+    if (locks.num_lock) state->flags |= HUD_STATE_NUM_LOCK;
+#ifdef CAPS_WORD_ENABLE
+    if (is_caps_word_on()) state->flags |= HUD_STATE_CAPS_WORD;
+#endif
+
     // The matrix, not key events: combos and swap hands change or swallow those.
     for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
         matrix_row_t switches = matrix_get_row(row);

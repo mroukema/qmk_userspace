@@ -72,6 +72,8 @@ int main(void) {
                 state.layers[i] = a >> (8 * i);
             }
             state.default_layer = b;
+        } else if (command == 'F') { // set the state's flags, such as the locks
+            state.flags = a;
         } else if (command == 'H') { // hold or release the pairing keys
             pairing_keys = a;
         } else if (command == 'Q') { // make the USB queue full or not
