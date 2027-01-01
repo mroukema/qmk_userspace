@@ -11,7 +11,7 @@ It doesn't cover combos, or what custom keycodes and tap dances do.
 
 ## When it fails
 
-- **"keymap has X, drawing has Y"**: change `data-kc` and the text of that key in the layer's SVG and in the grid, and copy the layer's SVG to `keyboards/chrumm-v2.1/` or `keyboards/chrumm-v2.2/` in qmk-keymap-hud. Then run the check again from the Actions tab.
+- **"keymap has X, drawing has Y"**: change `data-kc` and the text of that key in the layer's SVG and in the grid, and copy the layer's SVG to `keyboards/chrumm-trackball/chrumm-v2.1/` or `keyboards/chrumm-trackball/chrumm-v2.2/` in qmk-keymap-hud. Then run the check again from the Actions tab.
 - **"the approved label is ..."**: fix the text in the drawing. If the new text is what you want, approve it.
 - **"has no approved label yet"**: look at the text in the drawing, and approve it.
 
