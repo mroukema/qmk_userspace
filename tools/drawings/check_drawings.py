@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SVG = '{http://www.w3.org/2000/svg}'
-KEY_ID = re.compile(r'key-(\d+)')
+KEY_ID = re.compile(r'(?:.+-)?key-(\d+)')  # the grid of v2.2 has the layer in front, as in layer-mouse-key-07
 
 
 class Aliases:

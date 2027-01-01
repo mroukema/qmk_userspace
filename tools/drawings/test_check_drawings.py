@@ -45,6 +45,7 @@ class CheckDrawings(unittest.TestCase):
         svg = '<g><g id="key-1" data-kc="KC_A"><text>A</text></g>%s</g>'
         read = lambda more: read_keys(ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{svg % more}</svg>'))
         self.assertEqual(read(''), {1: ('KC_A', ['A'])})
+        self.assertEqual(read('<g id="layer-base-key-02" data-kc="KC_B"/>')[2], ('KC_B', []))
         with self.assertRaises(ValueError):
             read('<g id="key-01"/>')
 
