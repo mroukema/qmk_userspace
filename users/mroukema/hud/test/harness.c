@@ -50,7 +50,7 @@ bool hud_platform_pairing_keys_held(void) {
 }
 
 int main(void) {
-    const hud_board_t board = {2, 1, 6, 13};
+    hud_board_t       board = {2, 1, 6, 13, ""};
     char              line[128];
     hud_protocol_init(&board);
     while (fgets(line, sizeof(line), stdin)) {
@@ -82,6 +82,10 @@ int main(void) {
             hud_protocol_toggle_layers_only();
         } else if (command == 'X') { // press the HUD on/off key
             hud_protocol_toggle_off();
+        } else if (command == 'I') { // restart as a board with this id
+            memset(board.id, 0, sizeof(board.id));
+            memcpy(board.id, line + 2, strcspn(line + 2, "\n"));
+            hud_protocol_init(&board);
         } else if (command == 'B') { // restart with the same stored secret
             hud_protocol_init(&board);
         }

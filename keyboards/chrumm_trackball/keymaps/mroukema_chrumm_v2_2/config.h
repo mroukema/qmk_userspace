@@ -27,6 +27,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // Keymap HUD: v2.1 and v2.2 share a USB id, so the keyboard reports its version
 #define HUD_BOARD_VERSION_MAJOR 2
 #define HUD_BOARD_VERSION_MINOR 2
+// The id in the keyboard.json of its drawings, in qmk-keymap-hud-hub
+#define HUD_BOARD_ID "chrumm-v2.2"
 // Left Alt, Left Ctrl and Left Shift: the outer left column, which types nothing by itself
 #define HUD_PAIRING_KEYS {{.row = 1, .col = 0}, {.row = 2, .col = 0}, {.row = 3, .col = 0}}
 

@@ -24,8 +24,9 @@ Run the tests with `node --test users/mroukema/hud/test/hud.test.js`. They need 
 
 1. Add `HUD_ENABLE = yes` to `rules.mk`.
 2. Define `HUD_BOARD_VERSION_MAJOR`, `HUD_BOARD_VERSION_MINOR` and `HUD_PAIRING_KEYS` in `config.h`. Choose pairing keys that type nothing by themselves.
-3. Put `TD(HUD_ON_OFF)` and `TD(HUD_KEYS)` on keys, if you want to turn the HUD off or use the layers-only mode. They need `TAP_DANCE_ENABLE = yes`.
-4. Define `SERIAL_NUMBER_USE_HARDWARE_ID TRUE` in `config.h`, so that a browser remembers its permission after the keyboard is unplugged. On the RP2040 also define `SERIAL_NUMBER_LENGTH 16`, because the id of its flash chip is 8 bytes long.
+3. Define `HUD_BOARD_ID` in `config.h` as the `id` in the `keyboard.json` of the keyboard's drawings, such as `"chrumm-v2.1"`. It can have at most 19 characters. You can leave it out, but the app needs it to tell two keymaps for the same keyboard apart.
+4. Put `TD(HUD_ON_OFF)` and `TD(HUD_KEYS)` on keys, if you want to turn the HUD off or use the layers-only mode. They need `TAP_DANCE_ENABLE = yes`.
+5. Define `SERIAL_NUMBER_USE_HARDWARE_ID TRUE` in `config.h`, so that a browser remembers its permission after the keyboard is unplugged. On the RP2040 also define `SERIAL_NUMBER_LENGTH 16`, because the id of its flash chip is 8 bytes long.
 
 The matrix can have up to 104 positions (rows times columns). The secret is one field of the EEPROM data in `user_data.h`, which other features can add fields to. Processors other than the RP2040 need their own source of randomness in `hud_platform_random()`.
 
@@ -48,8 +49,11 @@ Reports are 32 bytes each way, on the interface with usage page `0xFF60` and usa
 | HELLO_ACK | 0: `0x81`. 1: protocol version. 2: board major version. 3: board minor version. 4: rows. 5: columns. 6: flags. 7: 0. 8–23: random nonce. 24–31: proof |
 | PAIR_ACK | 0: `0x82`. 1: protocol version. 2: 0 stored, 1 the pairing keys aren't held, 2 bad request |
 | STATE | 0: `0x83`. 1–4: counter. 5–23: encrypted state. 24–31: tag |
+| BOARD_ID | 0: `0x84`. 1–4: counter. 5–23: encrypted id, as text that is filled up with zeros. 24–31: tag |
 
 HELLO_ACK flags: bit 0 means that a secret is stored, and bit 1 that the keyboard accepts a PAIR now. The nonce and proof are 0 if no secret is stored or the protocol versions differ.
+
+The keyboard sends BOARD_ID once in each session, before the first STATE. Firmware without an id doesn't send it, and apps from before it ignore it. It shares its counter with STATE.
 
 ### Decrypted state (19 bytes)
 

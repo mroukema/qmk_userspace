@@ -30,6 +30,11 @@
 #    error "Define HUD_PAIRING_KEYS in the keymap's config.h"
 #endif
 
+#ifndef HUD_BOARD_ID
+#    define HUD_BOARD_ID ""
+#endif
+
+_Static_assert(sizeof(HUD_BOARD_ID) - 1 <= HUD_BOARD_ID_SIZE, "HUD_BOARD_ID can have at most 19 characters");
 _Static_assert(MATRIX_ROWS * MATRIX_COLS <= HUD_SWITCH_BYTES * 8, "The matrix is too large for one HUD message");
 _Static_assert(sizeof(((user_data_t *)0)->hud_secret) == HUD_SECRET_SIZE, "The stored secret has the wrong size");
 
@@ -52,12 +57,13 @@ hardware_id_t get_hardware_id(void) {
 #endif
 
 void hud_init(void) {
-    const hud_board_t board = {
+    hud_board_t board = {
         .version_major = HUD_BOARD_VERSION_MAJOR,
         .version_minor = HUD_BOARD_VERSION_MINOR,
         .rows          = MATRIX_ROWS,
         .cols          = MATRIX_COLS,
     };
+    memcpy(board.id, HUD_BOARD_ID, sizeof(HUD_BOARD_ID) - 1);
     hud_protocol_init(&board);
 }
 

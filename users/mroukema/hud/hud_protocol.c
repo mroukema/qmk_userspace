@@ -11,7 +11,10 @@
 #define TRANSCRIPT_HELLO_SIZE 18
 #define TRANSCRIPT_ACK_SIZE 24
 
-_Static_assert(HEADER_SIZE + sizeof(hud_state_t) + HUD_TAG_SIZE == HUD_REPORT_SIZE, "STATE must fill a report");
+#define CONTENT_SIZE (HUD_REPORT_SIZE - HEADER_SIZE - HUD_TAG_SIZE)
+
+_Static_assert(sizeof(hud_state_t) == CONTENT_SIZE, "STATE must fill a report");
+_Static_assert(HUD_BOARD_ID_SIZE == CONTENT_SIZE, "BOARD_ID must fill a report");
 
 typedef struct {
     bool      open;
@@ -39,6 +42,7 @@ static uint32_t pairing_since;
 
 static hud_state_t last_state;
 static bool        state_due;
+static bool        id_due;
 static bool        layers_only;
 static bool        turned_off;
 
@@ -141,6 +145,7 @@ static bool ping_is_valid(session_t *session, const uint8_t *report) {
 static void receive_ping(const uint8_t *report) {
     if (ping_is_valid(&pending, report)) {
         active = pending;
+        id_due = !all_zero((const uint8_t *)board.id, HUD_BOARD_ID_SIZE);
         close_session(&pending);
     } else if (!ping_is_valid(&active, report)) {
         return;
@@ -148,24 +153,29 @@ static void receive_ping(const uint8_t *report) {
     state_due = true;
 }
 
-static void send_state(const hud_state_t *state) {
+static bool send_sealed(uint8_t type, const void *content) {
     uint8_t report[HUD_REPORT_SIZE];
     uint8_t nonce[12];
 
     if (active.sent == UINT32_MAX) {
         // Never reuse a counter with the same key. The HUD starts a new session.
         close_session(&active);
-        return;
+        return false;
     }
-    report[0] = HUD_MSG_STATE;
+    report[0] = type;
     store_le32(&report[1], ++active.sent);
-    memcpy(&report[HEADER_SIZE], state, sizeof(*state));
+    memcpy(&report[HEADER_SIZE], content, CONTENT_SIZE);
     make_nonce(nonce, true, &report[1]);
-    hud_gcm_seal(&active.gcm, nonce, report, HEADER_SIZE, &report[HEADER_SIZE], sizeof(*state), &report[HEADER_SIZE + sizeof(*state)]);
+    hud_gcm_seal(&active.gcm, nonce, report, HEADER_SIZE, &report[HEADER_SIZE], CONTENT_SIZE, &report[HEADER_SIZE + CONTENT_SIZE]);
     hud_platform_send(report);
+    return true;
+}
 
-    last_state = *state;
-    state_due  = false;
+static void send_state(const hud_state_t *state) {
+    if (send_sealed(HUD_MSG_STATE, state)) {
+        last_state = *state;
+        state_due  = false;
+    }
 }
 
 void hud_protocol_init(const hud_board_t *b) {
@@ -219,7 +229,11 @@ void hud_protocol_task(void) {
         answer_hello();
     }
 
-    if (active.open) {
+    // First, so that the HUD knows which board a state is of.
+    if (active.open && id_due && hud_platform_can_send()) {
+        id_due = !send_sealed(HUD_MSG_BOARD_ID, board.id);
+    }
+    if (active.open && !id_due) {
         hud_state_t state = {0};
         hud_platform_read_state(&state);
         if (layers_only) {
