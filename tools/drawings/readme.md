@@ -21,7 +21,7 @@ To approve the labels that the drawings have now, run this and commit the change
 python tools/drawings/check_drawings.py chrumm_v2_1 --firmware ../qmk_firmware --hub ../qmk-keymap-hud-hub --drawings ../chrumm-keyboard-trackball --approve
 ```
 
-Leave out `--approve` to run the check itself. It needs the `chrumm-trackball-unified` branch of the firmware and the Python packages in its `requirements.txt`.
+Leave out `--approve` to run the check itself. It needs the `mroukema-unified` branch of the firmware and the Python packages in its `requirements.txt`.
 
 ## Before each push
 
