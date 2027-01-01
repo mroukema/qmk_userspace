@@ -18,7 +18,7 @@ Reports the active layers, the pressed switches and the lock states to a HUD app
 | `check.html` | A page to check a keyboard with, in Chrome or Edge |
 | `test/` | Runs the firmware's protocol code against `hud_client.js` |
 
-Run the tests with `node --test users/mroukema/hud/test/hud.test.js`. They need Node 22 and a C compiler.
+Run the tests with `node --test users/mroukema/hud/test/hud.test.js`. They need Node 22 and a C compiler. With `avr-gcc`, `avr-libc` and `simavr`, they also check the encryption on a simulated ATmega32U4.
 
 ## Use it in a keymap
 
@@ -26,9 +26,11 @@ Run the tests with `node --test users/mroukema/hud/test/hud.test.js`. They need 
 2. Define `HUD_BOARD_VERSION_MAJOR`, `HUD_BOARD_VERSION_MINOR` and `HUD_PAIRING_KEYS` in `config.h`. Choose pairing keys that type nothing by themselves.
 3. Define `HUD_BOARD_ID` in `config.h` as the `id` in the `keyboard.json` of the keyboard's drawings, such as `"chrumm-v2.1"`. It can have at most 19 characters. You can leave it out, but the app needs it to tell two keymaps for the same keyboard apart.
 4. Put `TD(HUD_ON_OFF)` and `TD(HUD_KEYS)` on keys, if you want to turn the HUD off or use the layers-only mode. They need `TAP_DANCE_ENABLE = yes`.
-5. Define `SERIAL_NUMBER_USE_HARDWARE_ID TRUE` in `config.h`, so that a browser remembers its permission after the keyboard is unplugged. On the RP2040 also define `SERIAL_NUMBER_LENGTH 16`, because the id of its flash chip is 8 bytes long.
+5. Define `SERIAL_NUMBER_USE_HARDWARE_ID TRUE` in `config.h`, so that a browser remembers its permission after the keyboard is unplugged. On the RP2040 also define `SERIAL_NUMBER_LENGTH 16`, because the id of its flash chip is 8 bytes long. AVR processors need a fixed `SERIAL_NUMBER` instead.
 
-The matrix can have up to 104 positions (rows times columns). The secret is one field of the EEPROM data in `user_data.h`, which other features can add fields to. Processors other than the RP2040 need their own source of randomness in `hud_platform_random()`.
+The matrix can have up to 104 positions (rows times columns). The secret is one field of the EEPROM data in `user_data.h`, which other features can add fields to. It works on the RP2040, and on AVR processors with USB such as the ATmega32U4. Others need their own `hud_platform_can_send()` and `hud_platform_nonce()`.
+
+On an ATmega32U4 it takes about 5 KB of flash and 200 bytes of RAM, so most keymaps must give something up: see `keyboards/skyline/keymaps/mroukema_skyline`. Each state takes it 4 ms, and a new session over 50 ms.
 
 ## Message format, version 1
 

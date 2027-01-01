@@ -61,9 +61,11 @@ def read_keys(element):
 
 
 def read_drawings(board, hub, grids):
-    """Yields (file name, layer, keys) for each layer's own drawing, and for its copy in the grid."""
+    """Yields (file name, layer, keys) for each layer's own drawing, and for its copy in the grid if there is one."""
     for layer, name in board['layers'].items():
         yield name, layer, read_keys(ET.parse(hub / board['folder'] / name).getroot())
+    if 'grid' not in board:
+        return
     grid = ET.parse(grids / board['grid']).getroot()
     grid_name = Path(board['grid']).name
     groups = {group.get('id'): group for group in grid.iter(f'{SVG}g')}
@@ -167,7 +169,7 @@ def main():
         if args.approve:
             print('No labels were saved, because the keycodes have to match first.')
         sys.exit(1)
-    print(f'{args.board}: all {len(keymap)} layers match the keymap, in their own drawings and in the grid')
+    print(f'{args.board}: all {len(keymap)} layers match the keymap, in their own drawings{" and in the grid" if "grid" in board else ""}')
 
 
 if __name__ == '__main__':

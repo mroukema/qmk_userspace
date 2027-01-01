@@ -19,8 +19,13 @@
 #define HUD_SESSION_TIMEOUT_MS 5000
 // How long the pairing keys must be held, alone, before the keyboard accepts a new secret.
 #define HUD_PAIRING_HOLD_MS 3000
-// At most one handshake in this time, so that a misbehaving program can't slow the keyboard down.
-#define HUD_HELLO_INTERVAL_MS 100
+// At most one handshake in this time, so that a misbehaving program can't slow the keyboard down. The ATmega32U4 takes
+// over 50 ms for one. The HUD never asks more than once a second.
+#ifdef __AVR__
+#    define HUD_HELLO_INTERVAL_MS 1000
+#else
+#    define HUD_HELLO_INTERVAL_MS 100
+#endif
 
 enum hud_message {
     HUD_MSG_HELLO     = 0x01,
@@ -79,7 +84,7 @@ void hud_protocol_toggle_off(void);
 uint32_t hud_platform_now_ms(void);
 bool     hud_platform_can_send(void);
 void     hud_platform_send(uint8_t report[HUD_REPORT_SIZE]);
-void     hud_platform_random(uint8_t out[16]);
+void     hud_platform_nonce(uint8_t out[16]); // must never repeat, even after a restart
 void     hud_platform_load_secret(uint8_t secret[HUD_SECRET_SIZE]); // all zero when there is none
 void     hud_platform_save_secret(const uint8_t secret[HUD_SECRET_SIZE]);
 void     hud_platform_read_state(hud_state_t *state);

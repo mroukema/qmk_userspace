@@ -39,7 +39,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define A_COMB(name, string, ...) [name] = COMBO_ACTION(cmb_##name),
 #define A_ACTI(name, string, ...)               \
     case name:                                  \
-        if (pressed) SEND_STRING(string);           \
+        if (pressed) tap_letters(PSTR(string));     \
         break;
 
 #define A_TOGG(name, layer, ...)                \
