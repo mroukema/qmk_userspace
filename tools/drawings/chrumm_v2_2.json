@@ -12,6 +12,10 @@
   },
   "labels": {
     "DRAG_SCROLL": [["Drag", "Scroll"]],
+    "ITT(NUMPAD)": [["ITT", "NUM"]],
+    "ITT(RSTHD)": [["ITT", "Base"]],
+    "ITT(SYMBOLS)": [["ITT", "SYM"]],
+    "ITT(SYSTEM)": [["ITT", "SYS"]],
     "KC_0": [[")", "0"]],
     "KC_1": [["!", "1"]],
     "KC_2": [["@", "2"]],
@@ -143,16 +147,15 @@
     "QK_MOUSE_BUTTON_3": [["Mouse", "Btn 3"]],
     "QK_SWAP_HANDS_ONE_SHOT": [["SH", "1-Shot"]],
     "TD(ENTER_GAMING)": [["TD", "Game"]],
+    "TD(HUD_KEYS)": [["HUD", "Keys"]],
+    "TD(HUD_ON_OFF)": [["HUD", "On/Off"]],
+    "TD(NUM_LOCK)": [["Num", "Lock"]],
     "TD(RETURN_RSTHD)": [["TD", "Base"]],
     "TD(TD_ARW_DOWN)": [["↓"]],
     "TD(TD_ARW_LEFT)": [["←"]],
     "TD(TD_ARW_RIGHT)": [["→"]],
     "TD(TD_ARW_UP)": [["↑"]],
     "TO(RSTHD)": [["TO", "Base"]],
-    "TO_DEFAULT": [["TO", "Def"]],
-    "TT(NUMPAD)": [["TT", "NUM"]],
-    "TT(RSTHD)": [["TT", "Base"]],
-    "TT(SYMBOLS)": [["TT", "SYM"]],
-    "TT(SYSTEM)": [["TT", "SYS"]]
+    "TO_DEFAULT": [["TO", "Def"]]
   }
 }
