@@ -13,6 +13,7 @@
 #define HUD_REPORT_SIZE 32
 #define HUD_SECRET_SIZE 16
 #define HUD_SWITCH_BYTES 13
+#define HUD_BOARD_ID_SIZE 19
 
 // The session ends when the HUD hasn't sent a valid ping for this long.
 #define HUD_SESSION_TIMEOUT_MS 5000
@@ -28,6 +29,7 @@ enum hud_message {
     HUD_MSG_HELLO_ACK = 0x81,
     HUD_MSG_PAIR_ACK  = 0x82,
     HUD_MSG_STATE     = 0x83,
+    HUD_MSG_BOARD_ID  = 0x84,
 };
 
 enum hud_ack_flags {
@@ -63,6 +65,7 @@ typedef struct {
     uint8_t version_minor;
     uint8_t rows;
     uint8_t cols;
+    char    id[HUD_BOARD_ID_SIZE]; // filled up with zeros, and all zero when there is none
 } hud_board_t;
 
 void hud_protocol_init(const hud_board_t *board);

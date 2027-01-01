@@ -40,7 +40,7 @@ class Rig {
             send: async (report) => { this.requests.push(report); this.outbox.push(report); },
             onSecret: (value) => { this.secret = value; },
             onStatus: (status, board) => { this.statuses.push(status); this.board = board ?? this.board; },
-            onState: (state) => this.states.push(state),
+            onState: (state, board) => { this.states.push(state); this.stateBoard = board; },
         });
     }
 
@@ -135,6 +135,36 @@ test('reports layers, the default layer and every switch', async (t) => {
     const count = rig.reports.length;
     await rig.run('T 0');
     assert.equal(rig.reports.length, count, 'nothing is sent when nothing changes');
+});
+
+test('tells its id before the first state of each session, encrypted', async (t) => {
+    const rig = new Rig(t);
+    for (const id of ['chrumm-v2.1', 'nineteen-characters']) {
+        await rig.raw(`I ${id}`);
+        await rig.pair();
+        const types = rig.reports.map((report) => report[0]);
+        assert.equal(types.indexOf(0x84), types.indexOf(0x83) - 1);
+        assert.equal(types.filter((type) => type === 0x84).length, 1);
+        assert.ok(rig.reports.every((report) => !report.includes(id.slice(0, 6))));
+        assert.deepEqual(rig.stateBoard, { major: 2, minor: 1, rows: 6, cols: 13, id });
+        await rig.raw('T 6000');
+        rig.client = rig.makeClient(null);
+        rig.reports.length = 0;
+    }
+});
+
+test('a full queue delays the id too, and it still comes first', async (t) => {
+    const rig = new Rig(t);
+    await rig.raw('I chrumm-v2.1');
+    await rig.pair();
+    await rig.raw('T 6000');
+    rig.client = rig.makeClient(rig.secret);
+    await rig.client.tick(rig.now += 1000);
+    const [ack] = await rig.raw('R ' + hex(rig.outbox.shift()));
+    await rig.client.receive(ack);
+    await rig.raw('Q 1');
+    assert.equal((await rig.raw('R ' + hex(rig.outbox.shift()))).length, 0);
+    assert.deepEqual((await rig.raw('Q 0')).map((report) => report[0]), [0x84, 0x83]);
 });
 
 test('reports the locks, also in layers-only mode, and tells none apart from unknown', async (t) => {

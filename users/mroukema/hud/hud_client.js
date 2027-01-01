@@ -8,7 +8,7 @@
 
     const PROTOCOL_VERSION = 1;
     const REPORT_SIZE = 32;
-    const MSG = { HELLO: 0x01, PAIR: 0x02, PING: 0x03, HELLO_ACK: 0x81, PAIR_ACK: 0x82, STATE: 0x83 };
+    const MSG = { HELLO: 0x01, PAIR: 0x02, PING: 0x03, HELLO_ACK: 0x81, PAIR_ACK: 0x82, STATE: 0x83, BOARD_ID: 0x84 };
     const PING_INTERVAL_MS = 1500;
     const HELLO_INTERVAL_MS = 1000;
     const SILENCE_LIMIT_MS = 4000;
@@ -101,7 +101,7 @@
                 if (report.length !== REPORT_SIZE) return;
                 if (report[0] === MSG.HELLO_ACK) await this.receiveHelloAck(report);
                 if (report[0] === MSG.PAIR_ACK) await this.receivePairAck(report);
-                if (report[0] === MSG.STATE) await this.receiveState(report);
+                if (report[0] === MSG.STATE || report[0] === MSG.BOARD_ID) await this.receiveSealed(report);
             });
         }
 
@@ -167,7 +167,7 @@
             await this.transmit(...header, ...new Uint8Array(tag));
         }
 
-        async receiveState(report) {
+        async receiveSealed(report) {
             const { session } = this;
             if (!session) return;
             const counter = new DataView(report.buffer).getUint32(1, true);
@@ -180,6 +180,11 @@
             }
             session.received = counter;
             session.lastHeard = this.now;
+            if (report[0] === MSG.BOARD_ID) {
+                // It comes before the first state. Older firmware doesn't send it.
+                session.board = { ...session.board, id: new TextDecoder().decode(plain).replace(/\0+$/, '') };
+                return;
+            }
             if (!session.live) {
                 session.live = true;
                 this.onStatus('connected', session.board);

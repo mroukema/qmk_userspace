@@ -1,14 +1,14 @@
 {
   "keymap": "keyboards/chrumm_trackball/keymaps/mroukema_chrumm_v2_2/keymap.c",
-  "folder": "images/keymap-references/v2.2",
-  "grid": "chrumm-trackball-all-layers-grid-v2.2.svg",
+  "grid": "images/keymap-references/v2.2/chrumm-trackball-all-layers-grid-v2.2.svg",
+  "folder": "keyboards/chrumm-trackball/chrumm-v2.2",
   "layers": {
-    "GAMING": "chrumm-trackball-gaming-layer-v2.2.svg",
-    "RSTHD": "chrumm-trackball-rsthd-layer-v2.2.svg",
-    "NUMPAD": "chrumm-trackball-numpad-layer-v2.2.svg",
-    "SYMBOLS": "chrumm-trackball-symbols-layer-v2.2.svg",
-    "SYSTEM": "chrumm-trackball-system-layer-v2.2.svg",
-    "MOUSE": "chrumm-trackball-mouse-layer-v2.2.svg"
+    "GAMING": "gaming.svg",
+    "RSTHD": "rsthd.svg",
+    "NUMPAD": "numpad.svg",
+    "SYMBOLS": "symbols.svg",
+    "SYSTEM": "system.svg",
+    "MOUSE": "mouse.svg"
   },
   "labels": {
     "DRAG_SCROLL": [["Drag", "Scroll"]],

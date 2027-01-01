@@ -60,15 +60,16 @@ def read_keys(element):
     return keys
 
 
-def read_drawings(board, folder):
+def read_drawings(board, hub, grids):
     """Yields (file name, layer, keys) for each layer's own drawing, and for its copy in the grid."""
     for layer, name in board['layers'].items():
-        yield name, layer, read_keys(ET.parse(folder / name).getroot())
-    grid = ET.parse(folder / board['grid']).getroot()
+        yield name, layer, read_keys(ET.parse(hub / board['folder'] / name).getroot())
+    grid = ET.parse(grids / board['grid']).getroot()
+    grid_name = Path(board['grid']).name
     groups = {group.get('id'): group for group in grid.iter(f'{SVG}g')}
     for layer in board['layers']:
         group = groups.get(f'layer-{layer.lower()}')
-        yield board['grid'], layer, read_keys(group) if group is not None else {}
+        yield grid_name, layer, read_keys(group) if group is not None else {}
 
 
 def compare(keymap, drawings, labels, aliases):
@@ -131,13 +132,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('board', help='name of a .json file beside this script, such as chrumm_v2_1')
     parser.add_argument('--firmware', type=Path, required=True, help='folder of qmk_firmware')
-    parser.add_argument('--drawings', type=Path, required=True, help='folder of chrumm-keyboard-trackball')
+    parser.add_argument('--hub', type=Path, required=True, help='folder of qmk-keymap-hud-hub, with the drawing of each layer')
+    parser.add_argument('--drawings', type=Path, required=True, help='folder of chrumm-keyboard-trackball, with the grids')
     parser.add_argument('--approve', action='store_true', help='save the labels that the drawings have now as the approved ones')
     args = parser.parse_args()
 
     path = here / f'{args.board}.json'
     board = json.loads(path.read_text(encoding='utf-8'))
-    drawings = list(read_drawings(board, args.drawings.resolve() / board['folder']))
+    drawings = list(read_drawings(board, args.hub.resolve(), args.drawings.resolve()))
     try:
         parse_keymap_c, aliases = load_qmk(args.firmware.resolve())
     except Exception as error:
