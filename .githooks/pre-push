@@ -24,7 +24,7 @@ for python in python3 python 'py -3' ''; do
 done
 
 stop=0
-for board in chrumm_v2_1 chrumm_v2_2 skyline; do
+for board in chrumm_v2_1 chrumm_v2_2 skyline explorer_pi; do
     $python -B tools/drawings/check_drawings.py $board --firmware "$firmware" --hub "$hub" --drawings "$drawings" >&2
     case $? in
         0) ;;

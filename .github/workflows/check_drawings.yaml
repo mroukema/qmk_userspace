@@ -41,3 +41,5 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python userspace/tools/drawings/check_drawings.py skyline --firmware firmware --hub hub --drawings drawings
         if: ${{ !cancelled() }}
+      - run: python userspace/tools/drawings/check_drawings.py explorer_pi --firmware firmware --hub hub --drawings drawings
+        if: ${{ !cancelled() }}
