@@ -2,6 +2,7 @@
     "userspace_version": "1.1",
     "build_targets": [
         ["chrumm_trackball/v2_1", "mroukema_chrumm_v2_1"],
-        ["chrumm_trackball/v2_2", "mroukema_chrumm_v2_2"]
+        ["chrumm_trackball/v2_2", "mroukema_chrumm_v2_2"],
+        ["skyline", "mroukema_skyline"]
     ]
 }
