@@ -39,6 +39,7 @@
         onState(state, board) {
             const active = state.layers.map(layerName).join(', ') || 'none';
             $('layers').textContent = `Active layers: ${active}. Default layer: ${layerName(state.defaultLayer)}.` +
+                (state.locks ? ` Locks on: ${state.locks.join(', ') || 'none'}.` : '') +
                 (state.layersOnly ? ' Layers only: keypresses are not reported.' : '');
             const down = new Set(state.switches.map(({ row, col }) => `${row},${col}`));
             $('matrix').replaceChildren(...Array.from({ length: board.rows }, (_, row) => {

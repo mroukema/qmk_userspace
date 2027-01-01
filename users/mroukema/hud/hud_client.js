@@ -13,6 +13,10 @@
     const HELLO_INTERVAL_MS = 1000;
     const SILENCE_LIMIT_MS = 4000;
 
+    // By their bit in the flags of a state.
+    const HAS_LOCKS = 1 << 1;
+    const LOCKS = { capsLock: 1 << 2, capsWord: 1 << 3, scrollLock: 1 << 4, numLock: 1 << 5 };
+
     const subtle = root.crypto.subtle;
     const concat = (...parts) => Uint8Array.from(parts.flatMap((part) => [...part]));
     const label = (text) => new TextEncoder().encode(text);
@@ -43,6 +47,8 @@
             layers: Array.from({ length: 32 }, (_, i) => i).filter((i) => (layerMask >>> i) & 1),
             defaultLayer: plain[5],
             switches,
+            // The names of those that are on, or null if the firmware is too old to tell.
+            locks: plain[0] & HAS_LOCKS ? Object.keys(LOCKS).filter((name) => plain[0] & LOCKS[name]) : null,
         };
     }
 

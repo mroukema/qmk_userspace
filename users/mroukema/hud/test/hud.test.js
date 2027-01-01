@@ -121,7 +121,7 @@ test('pairs only after the keys are held for 3 seconds', async (t) => {
 test('reports layers, the default layer and every switch', async (t) => {
     const rig = new Rig(t);
     await rig.pair();
-    assert.deepEqual(rig.states.at(-1), { layersOnly: false, layers: [1], defaultLayer: 1, switches: [] });
+    assert.deepEqual(rig.states.at(-1), { layersOnly: false, layers: [1], defaultLayer: 1, switches: [], locks: null });
     await rig.run('L 2147483683 5');
     assert.deepEqual(rig.states.at(-1).layers, [0, 1, 5, 31]);
     assert.equal(rig.states.at(-1).defaultLayer, 5);
@@ -135,6 +135,21 @@ test('reports layers, the default layer and every switch', async (t) => {
     const count = rig.reports.length;
     await rig.run('T 0');
     assert.equal(rig.reports.length, count, 'nothing is sent when nothing changes');
+});
+
+test('reports the locks, also in layers-only mode, and tells none apart from unknown', async (t) => {
+    const rig = new Rig(t);
+    await rig.pair();
+    const locks = async (command) => { await rig.run(command); return rig.states.at(-1).locks; };
+    assert.deepEqual(await locks('F 2'), []);
+    assert.deepEqual(await locks('F 6'), ['capsLock']);
+    assert.deepEqual(await locks('F 10'), ['capsWord']);
+    assert.deepEqual(await locks('F 18'), ['scrollLock']);
+    assert.deepEqual(await locks('F 34'), ['numLock']);
+    await rig.run('O');
+    assert.deepEqual(await locks('F 62'), ['capsLock', 'capsWord', 'scrollLock', 'numLock']);
+    assert.equal(rig.states.at(-1).layersOnly, true);
+    assert.equal(await locks('F 0'), null);
 });
 
 test('pressed switches and layers are not readable, and equal states look different', async (t) => {
@@ -227,7 +242,7 @@ test('layers-only mode hides switches, including when they are pressed', async (
     await rig.pair();
     await rig.run('K 0 4');
     await rig.run('O');
-    assert.deepEqual(rig.states.at(-1), { layersOnly: true, layers: [1], defaultLayer: 1, switches: [] });
+    assert.deepEqual(rig.states.at(-1), { layersOnly: true, layers: [1], defaultLayer: 1, switches: [], locks: null });
     const count = rig.reports.length;
     await rig.raw('K 0 5');
     assert.equal(rig.reports.length, count, 'even the timing of keypresses is hidden');
@@ -253,7 +268,7 @@ test('sends nothing while turned off, and the HUD comes back by itself', async (
     await rig.run('X');
     await rig.wait(2000);
     assert.equal(rig.statuses.at(-1), 'connected');
-    assert.deepEqual(rig.states.at(-1), { layersOnly: false, layers: [1, 3], defaultLayer: 1, switches: [{ row: 0, col: 4 }] });
+    assert.deepEqual(rig.states.at(-1), { layersOnly: false, layers: [1, 3], defaultLayer: 1, switches: [{ row: 0, col: 4 }], locks: null });
 });
 
 test('a full queue delays the newest state instead of losing it', async (t) => {

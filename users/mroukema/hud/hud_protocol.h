@@ -37,6 +37,11 @@ enum hud_ack_flags {
 
 enum hud_state_flags {
     HUD_STATE_LAYERS_ONLY = 1 << 0,
+    HUD_STATE_HAS_LOCKS   = 1 << 1, // the bits below are in use, which older firmware didn't do
+    HUD_STATE_CAPS_LOCK   = 1 << 2,
+    HUD_STATE_CAPS_WORD   = 1 << 3,
+    HUD_STATE_SCROLL_LOCK = 1 << 4,
+    HUD_STATE_NUM_LOCK    = 1 << 5,
 };
 
 enum hud_pair_status {
