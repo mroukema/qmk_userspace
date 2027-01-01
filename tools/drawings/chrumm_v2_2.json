@@ -1,7 +1,7 @@
 {
   "keymap": "keyboards/chrumm_trackball/keymaps/mroukema_chrumm_v2_2/keymap.c",
   "grid": "images/keymap-references/v2.2/chrumm-trackball-all-layers-grid-v2.2.svg",
-  "folder": "keyboards/chrumm-trackball/chrumm-v2.2",
+  "folder": "keyboards/chrumm-trackball/v2.2",
   "layers": {
     "GAMING": "gaming.svg",
     "RSTHD": "rsthd.svg",
