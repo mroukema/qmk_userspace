@@ -39,3 +39,5 @@ jobs:
       - run: python userspace/tools/drawings/check_drawings.py chrumm_v2_1 --firmware firmware --hub hub --drawings drawings
       - run: python userspace/tools/drawings/check_drawings.py chrumm_v2_2 --firmware firmware --hub hub --drawings drawings
         if: ${{ !cancelled() }}
+      - run: python userspace/tools/drawings/check_drawings.py skyline --firmware firmware --hub hub --drawings drawings
+        if: ${{ !cancelled() }}

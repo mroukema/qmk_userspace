@@ -27,7 +27,7 @@ void hud_platform_send(uint8_t report[HUD_REPORT_SIZE]) {
     }
     printf("\n");
 }
-void hud_platform_random(uint8_t out[16]) {
+void hud_platform_nonce(uint8_t out[16]) {
     FILE *f = fopen("/dev/urandom", "rb");
     if (!f || fread(out, 1, 16, f) != 16) {
         memset(out, 0, 16);

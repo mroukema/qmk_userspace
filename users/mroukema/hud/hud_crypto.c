@@ -1,19 +1,37 @@
 // Copyright 2026 @mroukema
 // SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Written to be small, in flash and in RAM, so that it fits on an ATmega32U4 too. The few parts in assembly are for its
+// speed: the same code in C would hold up typing. test/vectors.c checks them.
 
 #include "hud_crypto.h"
 
 #include <string.h>
+
+#ifdef __AVR__
+#    include <avr/pgmspace.h>
+#else
+#    define PROGMEM
+#    define pgm_read_byte(address) (*(address))
+#    define pgm_read_dword(address) (*(address))
+#    define memcpy_P memcpy
+#endif
 
 static uint32_t load_be32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
 
 static void store_be32(uint8_t *p, uint32_t v) {
-    p[0] = v >> 24;
-    p[1] = v >> 16;
-    p[2] = v >> 8;
-    p[3] = v;
+    for (uint8_t i = 4; i--; v >>= 8) {
+        p[i] = v;
+    }
+}
+
+// Inline, because that saves the ATmega 7% of the time a state takes
+static inline __attribute__((always_inline)) void xor_bytes(uint8_t *out, const uint8_t *in, uint8_t length) {
+    while (length--) {
+        *out++ ^= *in++;
+    }
 }
 
 bool hud_equal(const uint8_t *a, const uint8_t *b, size_t length) {
@@ -27,7 +45,7 @@ bool hud_equal(const uint8_t *a, const uint8_t *b, size_t length) {
 /*
  * SHA-256 (FIPS 180-4)
  */
-static const uint32_t sha256_k[64] = {
+static const uint32_t sha256_k[64] PROGMEM = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, //
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, //
     0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, //
@@ -38,30 +56,51 @@ static const uint32_t sha256_k[64] = {
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2, //
 };
 
+static const uint32_t sha256_initial[8] PROGMEM = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+
+#ifdef __AVR__
+// The AVR shifts by one bit at a time, and the compiler's loop for it takes twice as long
+static __attribute__((noinline)) uint32_t rotr(uint32_t x, uint8_t n) {
+    for (; n >= 8; n -= 8) {
+        __asm__("mov __tmp_reg__, %A0 \n mov %A0, %B0 \n mov %B0, %C0 \n mov %C0, %D0 \n mov %D0, __tmp_reg__" : "+r"(x));
+    }
+    for (; n; n--) {
+        __asm__("bst %A0, 0 \n lsr %D0 \n ror %C0 \n ror %B0 \n ror %A0 \n bld %D0, 7" : "+r"(x));
+    }
+    return x;
+}
+#else
 static uint32_t rotr(uint32_t x, uint8_t n) {
     return (x >> n) | (x << (32 - n));
 }
+#endif
+
+// rotr(x, c) ^ rotr(x, b + c) ^ rotr(x, a + b + c)
+static uint32_t rotr3(uint32_t x, uint8_t a, uint8_t b, uint8_t c) {
+    return rotr(rotr(rotr(x, a) ^ x, b) ^ x, c);
+}
 
 static void sha256_block(hud_sha256_t *ctx) {
-    uint32_t w[64];
-    uint32_t s[8];
+    uint32_t *w = ctx->words; // the last 16 words of the message schedule
+    uint32_t  s[8];
     for (uint8_t i = 0; i < 16; i++) {
         w[i] = load_be32(&ctx->block[i * 4]);
     }
-    for (uint8_t i = 16; i < 64; i++) {
-        uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-        uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
-        w[i]        = w[i - 16] + s0 + w[i - 7] + s1;
-    }
     memcpy(s, ctx->h, sizeof(s));
     for (uint8_t i = 0; i < 64; i++) {
-        uint32_t s1 = rotr(s[4], 6) ^ rotr(s[4], 11) ^ rotr(s[4], 25);
-        uint32_t t1 = s[7] + s1 + ((s[4] & s[5]) ^ (~s[4] & s[6])) + sha256_k[i] + w[i];
-        uint32_t s0 = rotr(s[0], 2) ^ rotr(s[0], 13) ^ rotr(s[0], 22);
-        uint32_t t2 = s0 + ((s[0] & s[1]) ^ (s[0] & s[2]) ^ (s[1] & s[2]));
+        uint32_t *now = &w[i % 16];
+        if (i >= 16) {
+            uint32_t x = w[(i + 1) % 16];
+            *now += rotr(rotr(x, 11) ^ x, 7) ^ (rotr(x, 3) & 0x1fffffff);
+            x = w[(i + 14) % 16];
+            *now += rotr(rotr(x, 2) ^ x, 17) ^ (rotr(x, 10) & 0x003fffff);
+            *now += w[(i + 9) % 16];
+        }
+        uint32_t t = s[7] + rotr3(s[4], 14, 5, 6) + (s[6] ^ (s[4] & (s[5] ^ s[6]))) + pgm_read_dword(&sha256_k[i]) + *now;
+        uint32_t u = t + rotr3(s[0], 9, 11, 2) + ((s[0] & s[1]) | (s[2] & (s[0] | s[1])));
         memmove(&s[1], &s[0], 7 * sizeof(s[0]));
-        s[4] += t1;
-        s[0] = t1 + t2;
+        s[4] += t;
+        s[0] = u;
     }
     for (uint8_t i = 0; i < 8; i++) {
         ctx->h[i] += s[i];
@@ -69,52 +108,55 @@ static void sha256_block(hud_sha256_t *ctx) {
 }
 
 void hud_sha256_init(hud_sha256_t *ctx) {
-    static const uint32_t initial[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-    memcpy(ctx->h, initial, sizeof(initial));
+    memcpy_P(ctx->h, sha256_initial, sizeof(sha256_initial));
     ctx->length = 0;
+}
+
+static void sha256_byte(hud_sha256_t *ctx, uint8_t byte) {
+    ctx->block[ctx->length++ % 64] = byte;
+    if (ctx->length % 64 == 0) {
+        sha256_block(ctx);
+    }
 }
 
 void hud_sha256_update(hud_sha256_t *ctx, const void *data, size_t length) {
     const uint8_t *bytes = data;
     while (length--) {
-        ctx->block[ctx->length++ % 64] = *bytes++;
-        if (ctx->length % 64 == 0) {
-            sha256_block(ctx);
-        }
+        sha256_byte(ctx, *bytes++);
     }
 }
 
 void hud_sha256_final(hud_sha256_t *ctx, uint8_t out[32]) {
-    static const uint8_t pad[64] = {0x80};
-    uint8_t              bits[8] = {0};
-    store_be32(&bits[4], ctx->length * 8);
-    hud_sha256_update(ctx, pad, 1 + (119 - ctx->length % 64) % 64);
-    hud_sha256_update(ctx, bits, sizeof(bits));
+    const uint16_t bits = ctx->length * 8;
+    uint8_t        next = 0x80;
+    do {
+        sha256_byte(ctx, next);
+        next = 0;
+    } while (ctx->length % 64 != 62);
+    sha256_byte(ctx, bits >> 8);
+    sha256_byte(ctx, bits);
     for (uint8_t i = 0; i < 8; i++) {
         store_be32(&out[i * 4], ctx->h[i]);
     }
 }
 
+static void hmac_start(hud_sha256_t *ctx, const uint8_t key[16], uint8_t pad) {
+    hud_sha256_init(ctx);
+    for (uint8_t i = 0; i < 64; i++) {
+        sha256_byte(ctx, i < 16 ? key[i] ^ pad : pad);
+    }
+}
+
 void hud_hmac(const uint8_t key[16], const char label[8], const uint8_t *a, size_t a_length, const uint8_t *b, size_t b_length, uint8_t out[32]) {
     hud_sha256_t ctx;
-    uint8_t      pad[64];
 
-    memset(pad, 0x36, sizeof(pad));
-    for (uint8_t i = 0; i < 16; i++) {
-        pad[i] ^= key[i];
-    }
-    hud_sha256_init(&ctx);
-    hud_sha256_update(&ctx, pad, sizeof(pad));
+    hmac_start(&ctx, key, 0x36);
     hud_sha256_update(&ctx, label, 8);
     hud_sha256_update(&ctx, a, a_length);
     hud_sha256_update(&ctx, b, b_length);
     hud_sha256_final(&ctx, out);
 
-    for (uint8_t i = 0; i < sizeof(pad); i++) {
-        pad[i] ^= 0x36 ^ 0x5c;
-    }
-    hud_sha256_init(&ctx);
-    hud_sha256_update(&ctx, pad, sizeof(pad));
+    hmac_start(&ctx, key, 0x5c);
     hud_sha256_update(&ctx, out, 32);
     hud_sha256_final(&ctx, out);
 }
@@ -122,7 +164,8 @@ void hud_hmac(const uint8_t key[16], const char label[8], const uint8_t *a, size
 /*
  * AES-128, encryption only (FIPS 197)
  */
-static const uint8_t sbox[256] = {
+// clang-format off
+static const uint8_t sbox[256] PROGMEM = {
     0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
     0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
     0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
@@ -140,127 +183,154 @@ static const uint8_t sbox[256] = {
     0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
     0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16,
 };
+// clang-format on
+
+static uint8_t sub(uint8_t x) {
+    return pgm_read_byte(&sbox[x]);
+}
 
 static uint8_t xtime(uint8_t x) {
-    return (x << 1) ^ ((x >> 7) * 0x1b);
+    return (x << 1) ^ ((x & 0x80) ? 0x1b : 0);
 }
 
-static void xor_block(uint8_t *out, const uint8_t *in) {
-    for (uint8_t i = 0; i < 16; i++) {
-        out[i] ^= in[i];
-    }
-}
-
-static void aes_expand_key(uint8_t rk[176], const uint8_t key[16]) {
+// Makes the round keys as it goes, because storing them takes 176 bytes for each session.
+static void aes_encrypt(const uint8_t key[16], uint8_t s[16]) {
+    uint8_t k[16];
     uint8_t rcon = 1;
-    memcpy(rk, key, 16);
-    for (uint8_t i = 16; i < 176; i += 4) {
-        uint8_t t[4];
-        memcpy(t, &rk[i - 4], 4);
-        if (i % 16 == 0) {
-            uint8_t first = t[0];
-            t[0]          = sbox[t[1]] ^ rcon;
-            t[1]          = sbox[t[2]];
-            t[2]          = sbox[t[3]];
-            t[3]          = sbox[first];
-            rcon          = xtime(rcon);
-        }
-        for (uint8_t j = 0; j < 4; j++) {
-            rk[i + j] = rk[i + j - 16] ^ t[j];
-        }
-    }
-}
 
-static void aes_encrypt(const uint8_t rk[176], uint8_t s[16]) {
-    xor_block(s, rk);
+    memcpy(k, key, 16);
+    xor_bytes(s, k, 16);
     for (uint8_t round = 1; round <= 10; round++) {
         uint8_t t[16];
-        // SubBytes and ShiftRows
-        for (uint8_t i = 0; i < 16; i++) {
-            t[i] = sbox[s[(i * 5) % 16]];
-        }
-        if (round < 10) {
-            // MixColumns
-            for (uint8_t c = 0; c < 16; c += 4) {
-                uint8_t all   = t[c] ^ t[c + 1] ^ t[c + 2] ^ t[c + 3];
-                uint8_t first = t[c];
-                for (uint8_t r = 0; r < 4; r++) {
-                    uint8_t next = r == 3 ? first : t[c + r + 1];
-                    s[c + r]     = t[c + r] ^ all ^ xtime(t[c + r] ^ next);
-                }
+        memcpy(t, s, 16);
+
+        uint8_t *column = s;
+        for (uint8_t c = 0; c < 16; c += 4) {
+            // SubBytes and ShiftRows
+            uint8_t a0 = sub(t[c]);
+            uint8_t a1 = sub(t[(c + 5) & 15]);
+            uint8_t a2 = sub(t[(c + 10) & 15]);
+            uint8_t a3 = sub(t[(c + 15) & 15]);
+            if (round < 10) {
+                // MixColumns
+                const uint8_t all   = a0 ^ a1 ^ a2 ^ a3;
+                const uint8_t first = a0;
+                a0 ^= all ^ xtime(a0 ^ a1);
+                a1 ^= all ^ xtime(a1 ^ a2);
+                a2 ^= all ^ xtime(a2 ^ a3);
+                a3 ^= all ^ xtime(a3 ^ first);
             }
-        } else {
-            memcpy(s, t, 16);
+            *column++ = a0;
+            *column++ = a1;
+            *column++ = a2;
+            *column++ = a3;
         }
-        xor_block(s, &rk[round * 16]);
+        // The next round key
+        k[0] ^= sub(k[13]) ^ rcon;
+        k[1] ^= sub(k[14]);
+        k[2] ^= sub(k[15]);
+        k[3] ^= sub(k[12]);
+        rcon = xtime(rcon);
+        xor_bytes(&k[4], &k[0], 12);
+        xor_bytes(s, k, 16);
     }
 }
 
 /*
  * GCM (NIST SP 800-38D)
  */
-static void ghash_block(const hud_gcm_t *ctx, uint32_t y[4], const uint8_t block[16]) {
+
+#ifdef __AVR__
+// y = y * h, with the running product in 16 registers. A plain loop in C takes about ten times as long.
+static __attribute__((naked, noinline, used)) void ghash_multiply(uint8_t y[16], const uint8_t h[16]) {
+    // r25:r24 is y, r23:r22 is h. Z is y, X is the next byte of y, and Y is h.
+    __asm__ volatile(
+        ".irp r, 2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,28,29\n push r\\r\n .endr\n"
+        "movw r30, r24\n"
+        "movw r26, r24\n adiw r26, 16\n"
+        "movw r28, r22\n"
+        ".irp r, 2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17\n clr r\\r\n .endr\n"
+        "ldi r19, 16\n"
+        "1: ld r18, -X\n"
+        "ldi r20, 8\n"
+        "2: lsr r2\n"
+        ".irp r, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17\n ror r\\r\n .endr\n"
+        "brcc 3f\n"
+        "ldi r21, 0xe1\n eor r2, r21\n"
+        "3: lsr r18\n"
+        "brcc 4f\n"
+        ".irp r, 2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17\n ldd r21, Y+\\r-2\n eor r\\r, r21\n .endr\n"
+        "4: dec r20\n brne 2b\n"
+        "dec r19\n brne 1b\n"
+        ".irp r, 2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17\n std Z+\\r-2, r\\r\n .endr\n"
+        ".irp r, 29,28,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2\n pop r\\r\n .endr\n"
+        "ret\n");
+}
+#endif
+
+// y = (y ^ block) * h, from the last bit to the first: y = y / x each time, plus h for a 1
+static void ghash_block(const uint8_t h[16], uint8_t y[16], const uint8_t block[16]) {
+    xor_bytes(y, block, 16);
+#ifdef __AVR__
+    ghash_multiply(y, h);
+#else
     uint32_t z[4] = {0};
-    uint32_t v[4];
-    memcpy(v, ctx->h, sizeof(v));
-    for (uint8_t i = 0; i < 4; i++) {
-        uint32_t x = y[i] ^ load_be32(&block[i * 4]);
-        for (uint8_t bit = 0; bit < 32; bit++) {
-            uint32_t mask  = 0 - (x >> 31);
-            uint32_t carry = 0 - (v[3] & 1);
-            x <<= 1;
-            z[0] ^= v[0] & mask;
-            z[1] ^= v[1] & mask;
-            z[2] ^= v[2] & mask;
-            z[3] ^= v[3] & mask;
-            v[3] = (v[3] >> 1) | (v[2] << 31);
-            v[2] = (v[2] >> 1) | (v[1] << 31);
-            v[1] = (v[1] >> 1) | (v[0] << 31);
-            v[0] = (v[0] >> 1) ^ (carry & 0xe1000000);
+    for (uint8_t i = 128; i--;) {
+        const uint32_t carry = 0 - (z[3] & 1);
+        const uint32_t one   = 0 - (uint32_t)((y[i / 8] >> (7 - i % 8)) & 1);
+        z[3]                 = (z[3] >> 1) | (z[2] << 31);
+        z[2]                 = (z[2] >> 1) | (z[1] << 31);
+        z[1]                 = (z[1] >> 1) | (z[0] << 31);
+        z[0]                 = (z[0] >> 1) ^ (carry & 0xe1000000);
+        for (uint8_t j = 0; j < 4; j++) {
+            z[j] ^= load_be32(&h[j * 4]) & one;
         }
     }
-    memcpy(y, z, sizeof(z));
+    for (uint8_t j = 0; j < 4; j++) {
+        store_be32(&y[j * 4], z[j]);
+    }
+#endif
 }
 
 void hud_gcm_init(hud_gcm_t *ctx, const uint8_t key[16]) {
-    uint8_t h[16] = {0};
-    aes_expand_key(ctx->round_keys, key);
-    aes_encrypt(ctx->round_keys, h);
-    for (uint8_t i = 0; i < 4; i++) {
-        ctx->h[i] = load_be32(&h[i * 4]);
-    }
+    memcpy(ctx->key, key, 16);
+    memset(ctx->h, 0, 16);
+    aes_encrypt(ctx->key, ctx->h);
 }
 
-void hud_gcm_seal(const hud_gcm_t *ctx, const uint8_t nonce[12], const uint8_t *aad, size_t aad_length, uint8_t *data, size_t length, uint8_t tag[HUD_TAG_SIZE]) {
-    uint32_t y[4]      = {0};
-    uint8_t  block[16] = {0};
+static void encrypt_counter(const hud_gcm_t *ctx, const uint8_t nonce[12], uint8_t counter, uint8_t out[16]) {
+    memset(out, 0, 16);
+    memcpy(out, nonce, 12);
+    out[15] = counter;
+    aes_encrypt(ctx->key, out);
+}
+
+void hud_gcm_seal(const hud_gcm_t *ctx, const uint8_t nonce[12], const uint8_t *aad, uint8_t aad_length, uint8_t *data, uint8_t length, uint8_t tag[HUD_TAG_SIZE]) {
+    uint8_t y[16]     = {0};
+    uint8_t block[16] = {0};
+    uint8_t stream[16];
+    uint8_t counter = 1;
 
     memcpy(block, aad, aad_length);
-    ghash_block(ctx, y, block);
+    ghash_block(ctx->h, y, block);
 
-    for (size_t offset = 0; offset < length; offset += 16) {
-        size_t  size = length - offset < 16 ? length - offset : 16;
-        uint8_t stream[16];
-        memcpy(stream, nonce, 12);
-        store_be32(&stream[12], 2 + offset / 16);
-        aes_encrypt(ctx->round_keys, stream);
-        for (size_t i = 0; i < size; i++) {
-            data[offset + i] ^= stream[i];
-        }
+    for (uint8_t left = length; left;) {
+        const uint8_t size = left < 16 ? left : 16;
+        encrypt_counter(ctx, nonce, ++counter, stream);
+        xor_bytes(data, stream, size);
         memset(block, 0, sizeof(block));
-        memcpy(block, &data[offset], size);
-        ghash_block(ctx, y, block);
+        memcpy(block, data, size);
+        ghash_block(ctx->h, y, block);
+        data += size;
+        left -= size;
     }
 
     memset(block, 0, sizeof(block));
-    store_be32(&block[4], aad_length * 8);
-    store_be32(&block[12], length * 8);
-    ghash_block(ctx, y, block);
+    block[7]  = aad_length * 8;
+    block[15] = length * 8;
+    ghash_block(ctx->h, y, block);
 
-    memcpy(block, nonce, 12);
-    store_be32(&block[12], 1);
-    aes_encrypt(ctx->round_keys, block);
-    for (uint8_t i = 0; i < HUD_TAG_SIZE; i++) {
-        tag[i] = block[i] ^ (y[i / 4] >> (24 - 8 * (i % 4)));
-    }
+    encrypt_counter(ctx, nonce, 1, stream);
+    xor_bytes(stream, y, HUD_TAG_SIZE);
+    memcpy(tag, stream, HUD_TAG_SIZE);
 }

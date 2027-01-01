@@ -14,6 +14,7 @@
 // remove fields, unless you also change EECONFIG_USER_DATA_VERSION, which resets everything to 0.
 typedef struct __attribute__((packed)) {
     uint8_t hud_secret[16]; // all 0 when no HUD is paired
+    uint32_t hud_starts;    // how often the keyboard started and had a HUD connect, on processors without randomness
 } user_data_t;
 
 _Static_assert(sizeof(user_data_t) <= EECONFIG_USER_DATA_SIZE, "Raise EECONFIG_USER_DATA_SIZE in config.h");

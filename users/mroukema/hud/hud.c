@@ -9,17 +9,20 @@
 #include "hud_protocol.h"
 #include "quantum.h"
 #include "raw_hid.h"
-#include "usb_driver.h"
-#include "usb_endpoints.h"
 #include "user_data.h"
 
-#ifdef MCU_RP
+#if defined(MCU_RP)
+#    include "usb_driver.h"
+#    include "usb_endpoints.h"
 #    include "hardware/structs/rosc.h"
 #    include "hardware/structs/timer.h"
 #    include "hardware/sync.h"
 #    include "hardware_id.h"
+#elif defined(PROTOCOL_LUFA)
+#    include "lufa.h"
+#    include "usb_descriptor.h"
 #else
-#    error "The HUD needs a source of randomness for this processor: see hud_platform_random()"
+#    error "The HUD doesn't know this processor yet: see hud_platform_can_send() and hud_platform_nonce()"
 #endif
 
 #if !defined(HUD_BOARD_VERSION_MAJOR) || !defined(HUD_BOARD_VERSION_MINOR)
@@ -37,8 +40,6 @@
 _Static_assert(sizeof(HUD_BOARD_ID) - 1 <= HUD_BOARD_ID_SIZE, "HUD_BOARD_ID can have at most 19 characters");
 _Static_assert(MATRIX_ROWS * MATRIX_COLS <= HUD_SWITCH_BYTES * 8, "The matrix is too large for one HUD message");
 _Static_assert(sizeof(((user_data_t *)0)->hud_secret) == HUD_SECRET_SIZE, "The stored secret has the wrong size");
-
-extern usb_endpoint_in_t usb_endpoints_in[USB_ENDPOINT_IN_COUNT];
 
 static const keypos_t pairing_keys[] = HUD_PAIRING_KEYS;
 
@@ -90,19 +91,31 @@ uint32_t hud_platform_now_ms(void) {
 }
 
 // raw_hid_send() waits up to 100 ms when nobody reads the reports, which would hold up typing.
+#ifdef MCU_RP
 bool hud_platform_can_send(void) {
+    extern usb_endpoint_in_t usb_endpoints_in[USB_ENDPOINT_IN_COUNT];
+
     osalSysLock();
     bool ready = !obqIsFullI(&usb_endpoints_in[USB_ENDPOINT_IN_RAW].obqueue);
     osalSysUnlock();
     return ready;
 }
+#else
+bool hud_platform_can_send(void) {
+    if (USB_DeviceState != DEVICE_STATE_Configured) return false;
+    Endpoint_SelectEndpoint(RAW_IN_EPNUM);
+    return Endpoint_IsReadWriteAllowed();
+}
+#endif
 
 void hud_platform_send(uint8_t report[HUD_REPORT_SIZE]) {
     raw_hid_send(report, HUD_REPORT_SIZE);
 }
 
-// Each session needs a value that never repeats. The ring oscillator drifts against the clock that samples it.
-void hud_platform_random(uint8_t out[16]) {
+// Each session needs a value that never repeats.
+#ifdef MCU_RP
+// The ring oscillator drifts against the clock that samples it.
+void hud_platform_nonce(uint8_t out[16]) {
     static uint8_t pool[32];
     hud_sha256_t   ctx;
 
@@ -128,6 +141,21 @@ void hud_platform_random(uint8_t out[16]) {
     hud_sha256_final(&ctx, digest);
     memcpy(out, digest, 16);
 }
+#else
+// There is no good source of randomness here, and none is needed: the nonce isn't secret. Counting the starts with a
+// session, and the sessions since then, never repeats either.
+void hud_platform_nonce(uint8_t out[16]) {
+    static uint32_t count[2];
+
+    if (count[1]++ == 0) {
+        user_data_read(hud_starts, &count[0]);
+        count[0]++;
+        user_data_write(hud_starts, &count[0]);
+    }
+    memset(out, 0, 16);
+    memcpy(out, count, sizeof(count));
+}
+#endif
 
 void hud_platform_load_secret(uint8_t secret[HUD_SECRET_SIZE]) {
     user_data_read(hud_secret, secret);

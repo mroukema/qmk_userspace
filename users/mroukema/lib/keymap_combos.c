@@ -41,6 +41,13 @@ combo_t key_combos[] = {
 #undef SUBS
 #undef TOGG
 
+// Types a combo's text, which can only have the letters a to z. SEND_STRING() takes 500 bytes more on the Skyline.
+static void tap_letters(const char *letters) {
+    for (uint8_t letter; (letter = pgm_read_byte(letters)); letters++) {
+        tap_code(KC_A + letter - 'a');
+    }
+}
+
 // Fill QMK hook
 #define COMB BLANK
 #define SUBS A_ACTI

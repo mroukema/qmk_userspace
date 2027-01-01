@@ -89,7 +89,7 @@ static void answer_hello(void) {
     ack[6] = (paired ? HUD_ACK_PAIRED : 0) | (pairing_open() ? HUD_ACK_PAIRING_OPEN : 0);
 
     if (paired && hello[1] == HUD_PROTOCOL_VERSION) {
-        hud_platform_random(&ack[8]);
+        hud_platform_nonce(&ack[8]);
         hud_hmac(secret, "HUD-ack1", hello, TRANSCRIPT_HELLO_SIZE, ack, TRANSCRIPT_ACK_SIZE, digest);
         memcpy(&ack[24], digest, 8);
 

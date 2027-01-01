@@ -4,7 +4,7 @@
 // Runs the firmware's protocol code against hud_client.js, which uses WebCrypto. Run: node --test users/mroukema/hud/test/hud.test.js
 'use strict';
 const assert = require('node:assert/strict');
-const { execFileSync, spawn } = require('node:child_process');
+const { execFileSync, spawn, spawnSync } = require('node:child_process');
 const { mkdtempSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -309,4 +309,22 @@ test('a full queue delays the newest state instead of losing it', async (t) => {
     assert.equal((await rig.raw('K 5 1')).length, 0);
     await rig.run('Q 0');
     assert.equal(rig.states.at(-1).switches.length, 2);
+});
+
+test('the ATmega32U4 makes the same of the encryption, with its own assembly', async (t) => {
+    const sources = ['test/vectors.c', 'hud_crypto.c'].map((file) => path.join(hud, file));
+    const out = mkdtempSync(path.join(tmpdir(), 'hud-avr-'));
+    const host = path.join(out, 'host');
+    const avr = path.join(out, 'avr.elf');
+    if ([['avr-gcc', '--version'], ['simavr', '--help']].some(([tool, flag]) => spawnSync(tool, [flag]).error)) {
+        return t.skip('needs avr-gcc, avr-libc and simavr');
+    }
+    execFileSync('avr-gcc', ['-mmcu=atmega32u4', '-DF_CPU=16000000UL', '-Os', '-std=gnu11', '-mcall-prologues', '-Wall', '-Werror', '-o', avr, ...sources]);
+    execFileSync('cc', ['-std=gnu11', '-Wall', '-Wextra', '-Werror', '-o', host, ...sources]);
+    const expected = execFileSync(host, { encoding: 'utf8' }).trim().split('\n');
+    const lines = spawnSync('simavr', ['-m', 'atmega32u4', '-f', '16000000', avr], { encoding: 'utf8', timeout: 60000 });
+    // The simulator puts colors around a line, and a dot after it.
+    const text = (lines.stdout + lines.stderr).replace(/\x1b\[[0-9;]*m/g, '').split('\n').map((line) => line.replace(/\.$/, ''));
+    assert.deepEqual(text.filter((line) => /^(hmac|state|tag|end)/.test(line)), expected);
+    t.diagnostic([...new Set(text.filter((line) => /^(time|stack)/.test(line)))].slice(0, 5).join(', '));
 });

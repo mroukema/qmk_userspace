@@ -37,7 +37,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     ),
     [SYSTEM] = LAYOUT(
         KC_F1,              KC_F2,              KC_F3,              KC_F4,              KC_F5,              KC_F6,                                        KC_F7,              KC_F8,              KC_F9,              KC_F10,             KC_F11,             KC_F12,
-        KC_ESC,             MS_BTN1,            MS_LEFT,            MS_UP,              MS_RGHT,            KC_AUDIO_VOL_UP,                              KC_HOME,            DM_REC1,            TD(TD_ARW_UP),      DM_PLY1,            KC_PGUP,            TD(CAPS_LOCK),
+        KC_ESC,             MS_BTN1,            MS_LEFT,            MS_UP,              MS_RGHT,            KC_AUDIO_VOL_UP,                              KC_HOME,            TD(HUD_KEYS),       TD(TD_ARW_UP),      TD(HUD_ON_OFF),     KC_PGUP,            TD(CAPS_LOCK),
         KC_LSFT,            MS_BTN2,            TD(NUM_LOCK),       MS_DOWN,            KC_AUDIO_MUTE,      KC_AUDIO_VOL_DOWN,                            KC_END,             TD(TD_ARW_LEFT),    TD(TD_ARW_DOWN),    TD(TD_ARW_RIGHT),   KC_PGDN,            KC_RCTL,
                                                 KC_LCTL,            MS_BTN3,            KC_BSPC,            KC_MEDIA_PLAY_PAUSE,TO(RSTHD),          KC_NO,              KC_SPC,             KC_DEL,             KC_ENTER,           TD(ENTER_GAMING)
     ),
