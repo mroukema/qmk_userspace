@@ -17,6 +17,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #pragma once
 #include USERSPACE_H
 
+// The key that types O, for a keymap that has it as a mod-tap: a combo only matches the exact keycode
+#ifndef COMBO_KEY_O
+#    define COMBO_KEY_O KC_O
+#endif
+
 // Keymap helpers
 // define reference layers per layer.
 #define REF_LAYER_FOR_LAYER(LAYER, REF_LAYER)   \

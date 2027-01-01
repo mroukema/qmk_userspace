@@ -35,14 +35,15 @@ static bool is_system_pair(uint8_t first, uint8_t second) {
     return (first == NUMPAD && second == SYMBOLS) || (first == SYMBOLS && second == SYSTEM);
 }
 
-static void press(uint8_t layer, keypos_t key) {
+// Both take the time of the switch. An undecided mod-tap key holds back the keys after it, so now can be much later.
+static void press(uint8_t layer, keypos_t key, uint16_t time) {
     held_key_t *slot = NULL;
     held_key_t *pair = NULL;
 
     for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
         if (!held[i].down) {
             slot = &held[i];
-        } else if (is_system_pair(held[i].layer, layer) && timer_elapsed(held[i].time) < COMBO_TERM) {
+        } else if (is_system_pair(held[i].layer, layer) && TIMER_DIFF_16(time, held[i].time) < COMBO_TERM) {
             pair = &held[i];
         }
     }
@@ -52,7 +53,7 @@ static void press(uint8_t layer, keypos_t key) {
         set_layer(pair->layer, pair->was_on);
         layer = SYSTEM;
     }
-    *slot = (held_key_t){.down = true, .was_on = layer_state_is(layer), .layer = layer, .time = timer_read(), .key = key};
+    *slot = (held_key_t){.down = true, .was_on = layer_state_is(layer), .layer = layer, .time = time, .key = key};
     if (pair) {
         keypos_t first = pair->key;
         *pair          = *slot;
@@ -61,7 +62,7 @@ static void press(uint8_t layer, keypos_t key) {
     set_layer(layer, !slot->was_on);
 }
 
-static void release(keypos_t key) {
+static void release(keypos_t key, uint16_t time) {
     held_key_t *slot = NULL;
 
     for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
@@ -73,7 +74,7 @@ static void release(keypos_t key) {
     for (uint8_t i = 0; i < ARRAY_SIZE(held); i++) {
         if (held[i].down && held[i].layer == slot->layer) return; // the other key of a pair is still down
     }
-    bool tapped = !slot->together && timer_elapsed(slot->time) < TAPPING_TERM;
+    bool tapped = !slot->together && TIMER_DIFF_16(time, slot->time) < TAPPING_TERM;
     // Put the layer back, unless something else already did.
     if (!tapped && layer_state_is(slot->layer) != slot->was_on) {
         set_layer(slot->layer, slot->was_on);
@@ -116,12 +117,19 @@ static bool can_wait(uint16_t keycode, keypos_t key) {
     return false;
 }
 
-// A layer key that is down, but not yet through debouncing
+// A layer key that is down, but not yet through debouncing. On a split keyboard this only sees the half with the USB
+// cable, whose rows come first in raw_matrix. The other half debounces its own switches.
 static bool layer_key_is_coming(void) {
     extern matrix_row_t raw_matrix[MATRIX_ROWS];
+#ifdef SPLIT_KEYBOARD
+    const uint8_t rows = MATRIX_ROWS / 2, first = is_keyboard_left() ? 0 : rows;
+#else
+    const uint8_t rows = MATRIX_ROWS, first = 0;
+#endif
 
-    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
-        matrix_row_t fresh = raw_matrix[row] & ~matrix_get_row(row);
+    for (uint8_t i = 0; i < rows; i++) {
+        const uint8_t row   = first + i;
+        matrix_row_t  fresh = raw_matrix[i] & ~matrix_get_row(row);
         for (uint8_t col = 0; fresh; col++, fresh >>= 1) {
             keypos_t key = {.row = row, .col = col};
             if ((fresh & 1) && IS_QK_TOGGLE_LAYER(keymap_key_to_keycode(layer_switch_get_layer(key), key))) return true;
@@ -170,9 +178,9 @@ void instant_tap_toggle_task(void) {
 
 void process_instant_tap_toggle(uint8_t layer, keyrecord_t *record) {
     if (record->event.pressed) {
-        press(layer, record->event.key);
+        press(layer, record->event.key, record->event.time);
     } else {
-        release(record->event.key);
+        release(record->event.key, record->event.time);
     }
 }
 

@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: mroukema/qmk_firmware
-          ref: chrumm-trackball-unified
+          ref: mroukema-unified
           path: firmware
           sparse-checkout: |
             lib/python

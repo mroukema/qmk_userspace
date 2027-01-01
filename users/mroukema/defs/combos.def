@@ -37,7 +37,7 @@ COMB(   PANIC_RETURN,
 
 SUBS(   OU_OU,
         "ou",
-        KC_O, KC_U
+        COMBO_KEY_O, KC_U
 )
 SUBS(   QU_QU,
         "qu",
