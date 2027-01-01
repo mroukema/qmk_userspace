@@ -108,10 +108,10 @@ CUSTOM_SHIFTABLE_KEYCODE(       KC_DQUO_9,
                                 KC_9
 )
 
-// Keypad Dot that shifts to comma
+// Keypad Dot that shifts to Keypad Comma
 CUSTOM_SHIFTABLE_KEYCODE(       KC_KP_DOT_COMMA,
                                 KC_KP_DOT,
-                                KC_COMMA
+                                KC_KP_COMMA
 )
 
 #ifdef POINTING_DEVICE_ENABLE
