@@ -121,9 +121,3 @@ CUSTOM_KEYCODE(                 DRAG_SCROLL
 
 CUSTOM_KEYCODE(                 TO_DEFAULT
 )
-
-#ifdef HUD_ENABLE
-// Stop or resume reporting pressed switches to the keymap HUD (layers are always reported)
-CUSTOM_KEYCODE(                 HUD_KEYS
-)
-#endif

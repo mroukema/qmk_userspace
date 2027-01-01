@@ -78,6 +78,8 @@ int main(void) {
             queue_full = a;
         } else if (command == 'O') { // press the layers-only key
             hud_protocol_toggle_layers_only();
+        } else if (command == 'X') { // press the HUD on/off key
+            hud_protocol_toggle_off();
         } else if (command == 'B') { // restart with the same stored secret
             hud_protocol_init(&board);
         }

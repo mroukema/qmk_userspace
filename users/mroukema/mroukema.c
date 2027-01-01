@@ -75,13 +75,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             layer_clear();
             layer_move(get_highest_layer(default_layer_state));
             return false;
-        #ifdef HUD_ENABLE
-        case HUD_KEYS:
-            if (record->event.pressed) {
-                hud_toggle_layers_only();
-            }
-            return false;
-        #endif
         #ifdef INSTANT_TAP_TOGGLE
         case QK_TOGGLE_LAYER ... QK_TOGGLE_LAYER_MAX:
             process_instant_tap_toggle(QK_TOGGLE_LAYER_GET_LAYER(keycode), record);

@@ -28,6 +28,11 @@ enum tap_dance_codes {
     CAPS_LOCK,
     RETURN_RSTHD,
     ENTER_GAMING,
+    NUM_LOCK,
+#ifdef HUD_ENABLE
+    HUD_ON_OFF,
+    HUD_KEYS,
+#endif
     TAP_CODES_COUNT
 };
 
@@ -73,3 +78,11 @@ void dance_return_rsthd_reset(tap_dance_state_t *state, void *user_data);
 
 void dance_enter_gaming_finished(tap_dance_state_t *state, void *user_data);
 void dance_enter_gaming_reset(tap_dance_state_t *state, void *user_data);
+
+void dance_num_lock_finished(tap_dance_state_t *state, void *user_data);
+void dance_num_lock_reset(tap_dance_state_t *state, void *user_data);
+
+#ifdef HUD_ENABLE
+void dance_hud_on_off_finished(tap_dance_state_t *state, void *user_data);
+void dance_hud_keys_finished(tap_dance_state_t *state, void *user_data);
+#endif

@@ -10,3 +10,5 @@ void hud_init(void);
 void hud_task(void);
 // Stops or resumes reporting pressed switches. Layers are always reported.
 void hud_toggle_layers_only(void);
+// Stops or resumes all communication with the HUD. It is on again after a restart.
+void hud_toggle_off(void);
