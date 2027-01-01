@@ -64,6 +64,8 @@ void hud_protocol_init(const hud_board_t *board);
 void hud_protocol_receive(const uint8_t report[HUD_REPORT_SIZE]);
 void hud_protocol_task(void);
 void hud_protocol_toggle_layers_only(void);
+// While off, the keyboard sends nothing and ignores everything from the computer, including pairing.
+void hud_protocol_toggle_off(void);
 
 // Provided by hud.c on the keyboard, and by the test harness on a computer.
 uint32_t hud_platform_now_ms(void);

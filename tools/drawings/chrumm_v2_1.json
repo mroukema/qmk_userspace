@@ -12,7 +12,6 @@
   },
   "labels": {
     "DRAG_SCROLL": [["Drag", "Scroll"]],
-    "HUD_KEYS": [["HUD", "Keys"]],
     "ITT(NUMPAD)": [["ITT", "NUM"]],
     "ITT(RSTHD)": [["ITT", "RSTHD"]],
     "ITT(SYMBOLS)": [["ITT", "SYM"]],
@@ -148,6 +147,9 @@
     "QK_MOUSE_BUTTON_3": [["Mid", "Btn 3"]],
     "QK_SWAP_HANDS_ONE_SHOT": [["SH", "1-Shot"]],
     "TD(ENTER_GAMING)": [["TD", "GAME"]],
+    "TD(HUD_KEYS)": [["HUD", "Keys"]],
+    "TD(HUD_ON_OFF)": [["HUD", "On/Off"]],
+    "TD(NUM_LOCK)": [["Num", "Lock"]],
     "TD(RETURN_RSTHD)": [["TD", "RSTHD"]],
     "TD(TD_ARW_DOWN)": [["↓"]],
     "TD(TD_ARW_LEFT)": [["←"]],

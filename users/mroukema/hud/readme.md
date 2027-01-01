@@ -5,7 +5,9 @@ Reports the active layers and the pressed switches to a HUD app, over raw HID.
 * Nothing is sent until a paired HUD connects, and reporting stops 5 seconds after it goes away.
 * Messages about layers and switches are encrypted with a key that is new for each session.
 * A HUD can only pair while you hold the pairing keys on the keyboard.
-* The `HUD_KEYS` key stops the reporting of pressed switches until you press it again or unplug the keyboard. Layers are still reported.
+* `TD(HUD_ON_OFF)` stops all communication until you use it again or the keyboard restarts. While off, the keyboard sends nothing and ignores every message, so it can't be paired either.
+* `TD(HUD_KEYS)` stops the reporting of pressed switches until you use it again or the keyboard restarts. Layers are still reported.
+* Both keys work on a tap followed by a hold, so that a stray press does nothing.
 
 | File | Purpose |
 | --- | --- |
@@ -22,7 +24,7 @@ Run the tests with `node --test users/mroukema/hud/test/hud.test.js`. They need 
 
 1. Add `HUD_ENABLE = yes` to `rules.mk`.
 2. Define `HUD_BOARD_VERSION_MAJOR`, `HUD_BOARD_VERSION_MINOR` and `HUD_PAIRING_KEYS` in `config.h`. Choose pairing keys that type nothing by themselves.
-3. Put `HUD_KEYS` on a key, if you want the layers-only mode.
+3. Put `TD(HUD_ON_OFF)` and `TD(HUD_KEYS)` on keys, if you want to turn the HUD off or use the layers-only mode. They need `TAP_DANCE_ENABLE = yes`.
 4. Define `SERIAL_NUMBER_USE_HARDWARE_ID TRUE` in `config.h`, so that a browser remembers its permission after the keyboard is unplugged. On the RP2040 also define `SERIAL_NUMBER_LENGTH 16`, because the id of its flash chip is 8 bytes long.
 
 The matrix can have up to 104 positions (rows times columns). The secret is one field of the EEPROM data in `user_data.h`, which other features can add fields to. Processors other than the RP2040 need their own source of randomness in `hud_platform_random()`.

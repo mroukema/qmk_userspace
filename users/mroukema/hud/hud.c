@@ -69,6 +69,10 @@ void hud_toggle_layers_only(void) {
     hud_protocol_toggle_layers_only();
 }
 
+void hud_toggle_off(void) {
+    hud_protocol_toggle_off();
+}
+
 void raw_hid_receive(uint8_t *data, uint8_t length) {
     if (length == HUD_REPORT_SIZE) {
         hud_protocol_receive(data);

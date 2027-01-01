@@ -16,6 +16,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "tap_dances.h"
+#ifdef HUD_ENABLE
+#include "hud/hud.h"
+#endif
 
 /*
  * TAP DANCE LOGIC
@@ -66,7 +69,12 @@ tap_dance_action_t tap_dance_actions[] = {
     [TD_ARW_RIGHT] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_right, dance_right_finished, dance_right_reset),
     [CAPS_LOCK] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_nothing, dance_capslock_finished, dance_capslock_reset),
     [RETURN_RSTHD] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_nothing, dance_return_rsthd_finished, dance_return_rsthd_reset),
-    [ENTER_GAMING] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_nothing, dance_enter_gaming_finished, dance_enter_gaming_reset)
+    [ENTER_GAMING] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_nothing, dance_enter_gaming_finished, dance_enter_gaming_reset),
+    [NUM_LOCK] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_nothing, dance_num_lock_finished, dance_num_lock_reset),
+#ifdef HUD_ENABLE
+    [HUD_ON_OFF] = ACTION_TAP_DANCE_FN(dance_hud_on_off_finished),
+    [HUD_KEYS] = ACTION_TAP_DANCE_FN(dance_hud_keys_finished),
+#endif
 };
 
 void on_dance_up(tap_dance_state_t *state, void *user_data) {
@@ -371,3 +379,38 @@ void dance_enter_gaming_reset(tap_dance_state_t *state, void *user_data) {
     wait_ms(10);
     dance_state[ENTER_GAMING].step = 0;
 }
+
+void dance_num_lock_finished(tap_dance_state_t *state, void *user_data) {
+    dance_state[NUM_LOCK].step = dance_step(state);
+    switch (dance_state[NUM_LOCK].step) {
+        case DOUBLE_HOLD:
+            register_code16(KC_NUM_LOCK);
+            break;
+    }
+}
+
+void dance_num_lock_reset(tap_dance_state_t *state, void *user_data) {
+    wait_ms(10);
+    switch (dance_state[NUM_LOCK].step) {
+        case DOUBLE_HOLD:
+            unregister_code16(KC_NUM_LOCK);
+            break;
+    }
+    dance_state[NUM_LOCK].step = 0;
+}
+
+#ifdef HUD_ENABLE
+// Stops or resumes all communication with the keymap HUD
+void dance_hud_on_off_finished(tap_dance_state_t *state, void *user_data) {
+    if (dance_step(state) == DOUBLE_HOLD) {
+        hud_toggle_off();
+    }
+}
+
+// Stops or resumes reporting pressed switches to the keymap HUD (layers are still reported)
+void dance_hud_keys_finished(tap_dance_state_t *state, void *user_data) {
+    if (dance_step(state) == DOUBLE_HOLD) {
+        hud_toggle_layers_only();
+    }
+}
+#endif

@@ -237,6 +237,25 @@ test('layers-only mode hides switches, including when they are pressed', async (
     assert.equal(rig.states.at(-1).switches.length, 2);
 });
 
+test('sends nothing while turned off, and the HUD comes back by itself', async (t) => {
+    const rig = new Rig(t);
+    await rig.pair();
+    await rig.run('X');
+    const count = rig.reports.length;
+    await rig.run('K 0 4');
+    await rig.run('L 10 1');
+    await rig.run('H 1');
+    await rig.wait(6000);
+    await rig.raw('R 0201' + '11'.repeat(16) + '00'.repeat(14));
+    await rig.run('H 0');
+    assert.equal(rig.reports.length, count, 'no state, no answer to a hello, and no pairing');
+    assert.equal(rig.statuses.at(-1), 'searching');
+    await rig.run('X');
+    await rig.wait(2000);
+    assert.equal(rig.statuses.at(-1), 'connected');
+    assert.deepEqual(rig.states.at(-1), { layersOnly: false, layers: [1, 3], defaultLayer: 1, switches: [{ row: 0, col: 4 }] });
+});
+
 test('a full queue delays the newest state instead of losing it', async (t) => {
     const rig = new Rig(t);
     await rig.pair();

@@ -40,6 +40,7 @@ static uint32_t pairing_since;
 static hud_state_t last_state;
 static bool        state_due;
 static bool        layers_only;
+static bool        turned_off;
 
 static bool all_zero(const uint8_t *data, uint8_t length) {
     static const uint8_t zero[HUD_REPORT_SIZE] = {0};
@@ -174,6 +175,9 @@ void hud_protocol_init(const hud_board_t *b) {
 }
 
 void hud_protocol_receive(const uint8_t report[HUD_REPORT_SIZE]) {
+    if (turned_off) {
+        return;
+    }
     switch (report[0]) {
         case HUD_MSG_HELLO:
             memcpy(hello, report, HUD_REPORT_SIZE);
@@ -189,6 +193,9 @@ void hud_protocol_receive(const uint8_t report[HUD_REPORT_SIZE]) {
 }
 
 void hud_protocol_task(void) {
+    if (turned_off) {
+        return;
+    }
     const uint32_t now = hud_platform_now_ms();
 
     if (!hud_platform_pairing_keys_held()) {
@@ -228,4 +235,13 @@ void hud_protocol_task(void) {
 
 void hud_protocol_toggle_layers_only(void) {
     layers_only = !layers_only;
+}
+
+void hud_protocol_toggle_off(void) {
+    turned_off = !turned_off;
+    // Start clean: the HUD needs a new session, and the pairing keys must be held again from the start.
+    close_session(&active);
+    close_session(&pending);
+    hello_waiting     = false;
+    pairing_keys_down = false;
 }
