@@ -3,6 +3,7 @@
     "build_targets": [
         ["chrumm_trackball/v2_1", "mroukema_chrumm_v2_1"],
         ["chrumm_trackball/v2_2", "mroukema_chrumm_v2_2"],
-        ["skyline", "mroukema_skyline"]
+        ["skyline", "mroukema_skyline"],
+        ["explorer_pi/3x6_6", "mroukema_explorer_pi"]
     ]
 }
