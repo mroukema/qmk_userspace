@@ -16,6 +16,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "mroukema.h"
+#include "user_data.h"
+
+#ifdef HUD_ENABLE
+#include "hud/hud.h"
+#endif
 
 #ifdef POINTING_DEVICE_ENABLE
 bool set_scrolling = false;
@@ -36,6 +41,15 @@ void keyboard_post_init_user(void) {
     // Set state to the new default
     layer_state_set(default_layer_state);
 
+    if (!eeconfig_is_user_datablock_valid()) {
+        // First start with this EECONFIG_USER_DATA_VERSION: set all stored fields to 0
+        eeconfig_init_user_datablock();
+    }
+
+    #ifdef HUD_ENABLE
+    hud_init();
+    #endif
+
     keyboard_post_init_keymap();
 }
 
@@ -43,6 +57,12 @@ __attribute__ ((weak))
 bool process_record_keymap(uint16_t keycode, keyrecord_t *record) {
   return true;
 }
+
+#ifdef INSTANT_TAP_TOGGLE
+bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    return pre_process_instant_tap_toggle(keycode, record);
+}
+#endif
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
@@ -55,6 +75,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             layer_clear();
             layer_move(get_highest_layer(default_layer_state));
             return false;
+        #ifdef INSTANT_TAP_TOGGLE
+        case QK_TOGGLE_LAYER ... QK_TOGGLE_LAYER_MAX:
+            process_instant_tap_toggle(QK_TOGGLE_LAYER_GET_LAYER(keycode), record);
+            return false;
+        #endif
         default:
             process_custom_shifted_keys(keycode, record);
     }
@@ -162,3 +187,18 @@ void matrix_scan_user(void) {
     #endif
     matrix_scan_keymap();
 }
+
+#if defined(HUD_ENABLE) || defined(INSTANT_TAP_TOGGLE)
+__attribute__ ((weak))
+void housekeeping_task_keymap(void) {}
+
+void housekeeping_task_user(void) {
+    #ifdef INSTANT_TAP_TOGGLE
+    instant_tap_toggle_task();
+    #endif
+    #ifdef HUD_ENABLE
+    hud_task();
+    #endif
+    housekeeping_task_keymap();
+}
+#endif

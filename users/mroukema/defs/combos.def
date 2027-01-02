@@ -24,10 +24,12 @@ COMB(   SS_SYSTEM,
         MO(SYSTEM),
         KC_LSFT, KC_RSFT
 )
+#ifndef INSTANT_TAP_TOGGLE // lib/instant_tap_toggle.c does this one itself
 COMB(   QT_SYSTEM,
         TT(SYSTEM),
         TT(NUMPAD), TT(SYMBOLS)
 )
+#endif
 COMB(   PANIC_RETURN,
         TO(RSTHD),
         KC_LGUI, KC_MINS
@@ -35,7 +37,7 @@ COMB(   PANIC_RETURN,
 
 SUBS(   OU_OU,
         "ou",
-        KC_O, KC_U
+        COMBO_KEY_O, KC_U
 )
 SUBS(   QU_QU,
         "qu",

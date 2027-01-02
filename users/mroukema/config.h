@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #pragma once
 
 #define USERSPACE_H "mroukema.h"
-#define TIMEOUT_TO_DEFAULT_LAYER 1000 * 60 * 3
+#define TIMEOUT_TO_DEFAULT_LAYER (1000UL * 60 * 3)
 
 #define TAPPING_TOGGLE 1
 #define TAPPING_TERM 180
@@ -46,3 +46,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define MOUSEKEY_TIME_TO_MAX 15
 
 #define MOUSEKEY_WHEEL_TIME_TO_MAX 15
+
+// EEPROM space shared by the features of this userspace: see user_data.h
+#define EECONFIG_USER_DATA_SIZE 64
+#define EECONFIG_USER_DATA_VERSION 1

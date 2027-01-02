@@ -1,0 +1,45 @@
+name: Check keymap drawings
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: userspace
+      # For its keymap parser and its list of keycodes
+      - uses: actions/checkout@v7
+        with:
+          repository: mroukema/qmk_firmware
+          ref: mroukema-unified
+          path: firmware
+          sparse-checkout: |
+            lib/python
+            data
+      - uses: actions/checkout@v7
+        with:
+          repository: mroukema/chrumm-keyboard-trackball
+          path: drawings
+          sparse-checkout: images/keymap-references
+      - uses: actions/checkout@v7
+        with:
+          repository: mroukema/qmk-keymap-hud-hub
+          path: hub
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install -r firmware/requirements.txt
+      - run: python userspace/tools/drawings/test_check_drawings.py
+      - run: python userspace/tools/drawings/check_drawings.py chrumm_v2_1 --firmware firmware --hub hub --drawings drawings
+      - run: python userspace/tools/drawings/check_drawings.py chrumm_v2_2 --firmware firmware --hub hub --drawings drawings
+        if: ${{ !cancelled() }}
+      - run: python userspace/tools/drawings/check_drawings.py skyline --firmware firmware --hub hub --drawings drawings
+        if: ${{ !cancelled() }}
+      - run: python userspace/tools/drawings/check_drawings.py explorer_pi --firmware firmware --hub hub --drawings drawings
+        if: ${{ !cancelled() }}
